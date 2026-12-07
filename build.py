@@ -1,14 +1,24 @@
-"""Builds the Legible Sans font from 'Legible Sans.svg'.
+"""Builds the Legible Sans fonts.
 
 Run with:  py build.py
 Needs:     py -m pip install fonttools
-Output:    LegibleSans-Medium.ttf and test.html
+Output:    LegibleSans-Regular.ttf, LegibleSans-Medium.ttf, LegibleSans-Bold.ttf
+           and test.html
 
-How it works: every letter drawn in the SVG replaces that letter inside a copy
-of Roboto Medium, so digits, punctuation and everything else stay as Roboto.
-Spacing (the gap either side of each letter) is copied from the font the shape
-came from, except for the letters listed in SPACING below, which are set by hand.
+How it works: each font starts as a copy of Roboto at the same weight, so
+digits, punctuation and everything else stay as Roboto. Then A-Z and a-z are
+replaced.
+
+  Medium       The letters are read from the drawing, 'Legible Sans.svg'.
+  Other        Letters that are untouched copies of a source font are taken from
+  weights      that same source font at the new weight. The letters reshaped by
+               hand in the drawing (f, h, i, l, r, t) are rebuilt by repeating
+               the same edits on the new weight: see EDITS below.
+
+Spacing (the gap either side of each letter) is copied from the source fonts,
+except for the letters listed in SPACING, which are set by hand.
 """
+import base64
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -17,16 +27,15 @@ from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.transformPen import TransformPen
-from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen, TTGlyphPointPen
 from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SVG = os.path.join(HERE, "Legible Sans.svg")
-OUT = os.path.join(HERE, "LegibleSans-Medium.ttf")
-FONTS = os.path.join(HERE, "sources")  # the three Roboto fonts the shapes came from
+FONTS = os.path.join(HERE, "sources")  # the Roboto fonts the shapes come from
 FAMILY = "Legible Sans"
-VERSION = "0.100"
+VERSION = "0.200"
 URL = "https://github.com/its-coughfee/legible-sans"
 COPYRIGHT = (
     "Copyright 2026 The Legible Sans Project Authors (" + URL + "). "
@@ -34,10 +43,14 @@ COPYRIGHT = (
     "Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)."
 )
 
-# Hand-set spacing, in font units. For scale: a capital letter is 1456 units
-# tall, and the stem of a lowercase l is about 240 units thick.
+# The weights to build. Medium is the one drawn in the SVG; it must stay first.
+WEIGHTS = {"Medium": 500, "Regular": 400, "Bold": 700}
+
+# Hand-set spacing at Medium weight, in font units. For scale: a capital letter
+# is 1456 units tall, and the stem of a Medium lowercase l is about 240 thick.
 # Each entry is  letter: (gap on the left, gap on the right).
 # Bigger number = more space on that side. Change, save, run build.py again.
+# Other weights scale these the same way Roboto's own spacing changes by weight.
 #
 # EXTRA is added to every letter on top of everything else, half on each side.
 # It is the "loosen or tighten the whole font" dial. 0 = the source fonts' spacing.
@@ -53,26 +66,57 @@ SPACING = {
     "f": (50, 30),
 }
 
-# Where the baseline sits for the letters that were reshaped by hand, since they
-# no longer match a source font exactly. ("bottom", n): the lowest point of the
-# shape is n units above the baseline. ("top", n): the highest point is n above.
+# Where the baseline sits in the drawing for the letters that were reshaped by
+# hand, since they no longer match a source font exactly. ("bottom", n): the
+# lowest point of the shape is n units above the baseline. ("top", n): the
+# highest point is n above.
 BASELINE = {
     "f": ("bottom", 0),
     "h": ("bottom", 0),
     "i": ("bottom", 0),
-    "j": ("top", 1494),
     "l": ("bottom", 0),
     "r": ("bottom", 0),
     "t": ("top", 1346),
 }
+
+# The hand edits, written down so they can be repeated at other weights.
+# These were measured by comparing the Medium drawing with Roboto Mono Medium.
+# Each entry is (which outline points move, which point they move towards,
+# how much of the original distance is kept). So 0.80 means "this bar or hook
+# keeps 80% of its length". Points are numbered in Roboto Mono's outline order.
+EDITS = {
+    # top bar, foot left, foot right
+    "i": [((0, 1), 2, 265 / 333), ((4, 5), 3, 265 / 333), ((6, 7), 8, 249 / 318)],
+    "l": [((0, 1), 2, 240 / 342), ((4, 5), 3, 240 / 342), ((6, 7), 8, 225 / 328)],
+    # the arm
+    "r": [((0, 1, 14, 15, 16, 17, 18, 19, 20, 21), 13, 337 / 405)],
+    # crossbar right side, then the tail
+    "t": [((33, 34), 32, 339 / 407), (tuple(range(14, 25)), 25, 209 / 255)],
+    # crossbar right side, crossbar left side, then the hook
+    "f": [((3, 4), 2, 333 / 401), ((30, 31), 32, 256 / 290), (tuple(range(11, 24)), 6, 0.871)],
+}
+H_LOWERED = 34      # h: Roboto's h with everything above the feet lowered this much
+I_DOT_SHIFT = (-2.5, 3)  # i: Roboto's round dot, placed this far from centred on the stem
 
 # SVG shapes whose label doesn't say which single letter they are.
 LABEL_FIX = {"text11": "f"}
 
 UPM = 2048
 SCALE = UPM / 31.75  # the SVG text was set at 31.75 units per em
-
 SVGNS = "{http://www.w3.org/2000/svg}"
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+# ---------------------------------------------------------------- the drawing
+
+def bounds(contours):
+    if contours and isinstance(contours[0], tuple):
+        contours = [contours]
+    bp = BoundsPen(None)
+    for c in contours:
+        for op, args in c:
+            getattr(bp, op)(*args)
+    return bp.bounds
 
 
 def read_svg():
@@ -124,87 +168,164 @@ def read_svg():
     return letters
 
 
-def bounds(contours):
-    if contours and isinstance(contours[0], tuple):
-        contours = [contours]
-    bp = BoundsPen(None)
-    for c in contours:
-        for op, args in c:
-            getattr(bp, op)(*args)
-    return bp.bounds
+# ------------------------------------------------------------ source fonts
 
+class Sources:
+    """The three source fonts at one weight."""
 
-def main():
-    src = {k: TTFont(os.path.join(FONTS, f)) for k, f in [
-        ("Roboto", "Roboto-Medium.ttf"),
-        ("SemiCondensed", "Roboto_SemiCondensed-Medium.ttf"),
-        ("Mono", "RobotoMono-Medium.ttf"),
-    ]}
+    def __init__(self, weight):
+        self.fonts = {
+            "Roboto": TTFont(os.path.join(FONTS, f"Roboto-{weight}.ttf")),
+            "SemiCondensed": TTFont(os.path.join(FONTS, f"Roboto_SemiCondensed-{weight}.ttf")),
+            "Mono": TTFont(os.path.join(FONTS, f"RobotoMono-{weight}.ttf")),
+        }
 
-    def info(key, ch):
-        f = src[key]
+    def info(self, key, ch):
+        f = self.fonts[key]
         name = f.getBestCmap()[ord(ch)]
         g = f["glyf"][name]
         adv = f["hmtx"][name][0]
         return dict(xmin=g.xMin, ymin=g.yMin, xmax=g.xMax, ymax=g.yMax,
                     lsb=g.xMin, rsb=adv - g.xMax)
 
-    font = TTFont(os.path.join(FONTS, "Roboto-Medium.ttf"))
+    def contours(self, key, ch):
+        """A letter's outline as [[(x, y, on_curve), ...], ...]."""
+        f = self.fonts[key]
+        g = f["glyf"][f.getBestCmap()[ord(ch)]]
+        coords, ends, flags = g.getCoordinates(f["glyf"])
+        out, start = [], 0
+        for end in ends:
+            out.append([(coords[i][0], coords[i][1], bool(flags[i] & 1))
+                        for i in range(start, end + 1)])
+            start = end + 1
+        return out
+
+
+def identify(svg_contours, src, ch):
+    """Which source font is this drawn letter an untouched copy of? None if reshaped."""
+    x0, y0, x1, y1 = bounds(svg_contours)
+    drawn = set()
+    for c in svg_contours:
+        for op, args in c:
+            for x, y in args:
+                drawn.add((round((x - x0) * SCALE), round((y1 - y) * SCALE)))
+    best, best_score = None, 0.9
+    for key in ("Roboto", "SemiCondensed", "Mono"):
+        i = src.info(key, ch)
+        pts = [(x - i["xmin"], y - i["ymin"]) for c in src.contours(key, ch) for x, y, _ in c]
+        hits = sum(any((x + dx, y + dy) in drawn for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+                   for x, y in pts)
+        score = hits / len(pts)
+        if score > best_score:
+            best, best_score = key, score
+    return best
+
+
+def reshape(src, ch):
+    """Rebuilds a hand-reshaped letter at this weight by repeating the edits."""
+    if ch == "h":
+        return [[(x, y - H_LOWERED if y > 100 else y, on) for x, y, on in c]
+                for c in src.contours("Roboto", "h")]
+    contours = src.contours("Mono", ch)
+    pts = [list(p) for c in contours for p in c]
+    for moving, anchor, keep in EDITS[ch]:
+        ax = pts[anchor][0]
+        for i in moving:
+            pts[i][0] = ax + (pts[i][0] - ax) * keep
+    out, n = [], 0
+    for c in contours:
+        out.append([tuple(p) for p in pts[n:n + len(c)]])
+        n += len(c)
+    if ch == "i":
+        stem = out[0]
+        stem_mid = (min(p[0] for p in stem[2:4]) + max(p[0] for p in stem[8:10])) / 2
+        dot = src.contours("Roboto", "i")[1]
+        dot_mid = (min(p[0] for p in dot) + max(p[0] for p in dot)) / 2
+        dx, dy = stem_mid - dot_mid + I_DOT_SHIFT[0], I_DOT_SHIFT[1]
+        out = [stem, [(x + dx, y + dy, on) for x, y, on in dot]]
+    return out
+
+
+def glyph_from_points(contours, dx):
+    pen = TTGlyphPointPen(None)
+    for c in contours:
+        pen.beginPath()
+        for x, y, on in c:
+            pen.addPoint((round(x + dx), round(y)), "line" if on else None)
+        pen.endPath()
+    return pen.glyph()
+
+
+# ------------------------------------------------------------------ building
+
+def build(weight, recipe):
+    """Builds one weight. `recipe` maps each letter to its source font (or None
+    if reshaped); it is worked out from the drawing while building Medium."""
+    src = Sources(weight)
+    medium = Sources("Medium")
+    font = TTFont(os.path.join(FONTS, f"Roboto-{weight}.ttf"))
     glyf, hmtx, cmap = font["glyf"], font["hmtx"], font.getBestCmap()
-    letters = read_svg()
+    from_drawing = weight == "Medium"
+    letters = read_svg() if from_drawing else None
     report = []
 
-    for ch in sorted(letters):
-        contours = letters[ch]
-        x0, y0, x1, y1 = bounds(contours)
-        w, h = (x1 - x0) * SCALE, (y1 - y0) * SCALE
+    # hand-set spacing follows how much Roboto's own spacing changes with weight
+    n, n_med = src.info("Roboto", "n"), medium.info("Roboto", "n")
+    hand_scale = (n["lsb"] + n["rsb"]) / (n_med["lsb"] + n_med["rsb"])
 
-        # which source font is this shape an untouched copy of, if any?
-        match = None
-        for key in ("SemiCondensed", "Roboto", "Mono"):
-            i = info(key, ch)
-            if abs(w - (i["xmax"] - i["xmin"])) < 3 and abs(h - (i["ymax"] - i["ymin"])) < 3:
-                match = key
-                break
-
-        if ch in BASELINE:
-            side, n = BASELINE[ch]
-            base_y = (y1 if side == "bottom" else y0) + n / SCALE
-        elif match:
-            base_y = y0 + info(match, ch)["ymax"] / SCALE
+    for ch in (sorted(letters) if from_drawing else sorted(recipe)):
+        if from_drawing:
+            contours = letters[ch]
+            x0, y0, x1, y1 = bounds(contours)
+            width = (x1 - x0) * SCALE
+            match = recipe[ch] = identify(contours, src, ch)
+            if match:
+                base_y = y0 + src.info(match, ch)["ymax"] / SCALE
+            elif ch in BASELINE:
+                side, up = BASELINE[ch]
+                base_y = (y1 if side == "bottom" else y0) + up / SCALE
+            else:
+                raise SystemExit(f"'{ch}' was reshaped in the drawing but has no BASELINE entry")
         else:
-            raise SystemExit(f"'{ch}' was reshaped but has no BASELINE entry")
+            match = recipe[ch]
+            points = src.contours(match, ch) if match else reshape(src, ch)
+            xs = [p[0] for c in points for p in c]
+            x0, width = min(xs), max(xs) - min(xs)
 
         if ch in SPACING:
-            lsb, rsb = SPACING[ch]
+            lsb, rsb = (v * hand_scale for v in SPACING[ch])
             how = "hand-set"
         else:
-            i = info("SemiCondensed" if match == "SemiCondensed" else "Roboto", ch)
+            key = "SemiCondensed" if match == "SemiCondensed" else "Roboto"
+            i = src.info(key, ch)
             lsb, rsb = i["lsb"], i["rsb"]
-            how = "from " + ("SemiCondensed" if match == "SemiCondensed" else "Roboto")
+            how = "from " + key
         lsb, rsb = lsb + EXTRA / 2, rsb + EXTRA / 2
 
-        # SVG coordinates -> font units, with y flipped and the baseline at 0
-        t = (SCALE, 0, 0, -SCALE, lsb - x0 * SCALE, base_y * SCALE)
-        tt = TTGlyphPen(None)
-        pen = TransformPen(Cu2QuPen(tt, max_err=1.0, reverse_direction=False), t)
-        for c in contours:
-            for op, args in c:
-                getattr(pen, op)(*args)
+        if from_drawing:
+            # SVG coordinates -> font units, with y flipped and the baseline at 0
+            t = (SCALE, 0, 0, -SCALE, lsb - x0 * SCALE, base_y * SCALE)
+            tt = TTGlyphPen(None)
+            pen = TransformPen(Cu2QuPen(tt, max_err=1.0, reverse_direction=False), t)
+            for c in contours:
+                for op, args in c:
+                    getattr(pen, op)(*args)
+            glyph = tt.glyph()
+        else:
+            glyph = glyph_from_points(points, lsb - x0)
         name = cmap[ord(ch)]
-        glyf[name] = tt.glyph()
-        advance = round(lsb + w + rsb)
-        hmtx[name] = (advance, round(lsb))
-        report.append((ch, match or "reshaped", round(w), lsb, rsb, advance, how))
+        glyf[name] = glyph
+        hmtx[name] = (round(lsb + width + rsb), round(lsb))
+        report.append((ch, match or "reshaped", round(width), round(lsb), round(rsb),
+                       round(lsb + width + rsb), how))
 
     # The original hinting no longer fits the new shapes, so remove it everywhere.
     for tag in ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX"):
         if tag in font:
             del font[tag]
     for name in font.getGlyphOrder():
-        g = glyf[name]
-        if hasattr(g, "program"):
-            g.removeHinting()
+        if hasattr(glyf[name], "program"):
+            glyf[name].removeHinting()
 
     # Roboto swaps "fi", "ff", "ffi" for joined-up shapes built on its own f.
     # Those would bring the old f back, so switch that feature off.
@@ -214,14 +335,17 @@ def main():
                 fr.Feature.LookupListIndex = []
                 fr.Feature.LookupCount = 0
 
+    # Regular and Bold are the two styles every app understands as one family;
+    # any other weight is named as its own family with the real names alongside.
+    basic = weight in ("Regular", "Bold")
     names = {
         0: COPYRIGHT,
-        1: FAMILY + " Medium",
-        2: "Regular",
-        3: f"{VERSION};{FAMILY.replace(' ', '')}-Medium",
-        4: FAMILY + " Medium",
+        1: FAMILY if basic else f"{FAMILY} {weight}",
+        2: weight if basic else "Regular",
+        3: f"{VERSION};{FAMILY.replace(' ', '')}-{weight}",
+        4: f"{FAMILY} {weight}",
         5: "Version " + VERSION,
-        6: FAMILY.replace(" ", "") + "-Medium",
+        6: f"{FAMILY.replace(' ', '')}-{weight}",
         8: "its-coughfee",
         9: "its-coughfee, from Roboto by Christian Robertson and Roboto Mono by Google",
         10: "Aims for the legibility of a monospaced font without its rigidity: the skinniest "
@@ -233,30 +357,60 @@ def main():
         13: "This Font Software is licensed under the SIL Open Font License, Version 1.1. "
             "This license is available with a FAQ at: https://openfontlicense.org",
         14: "https://openfontlicense.org",
-        16: FAMILY,
-        17: "Medium",
     }
+    if not basic:
+        names[16], names[17] = FAMILY, weight
     font["name"].names = []
     for name_id, text in names.items():
         font["name"].setName(text, name_id, 3, 1, 0x409)
     font["head"].fontRevision = float(VERSION)
-    font["OS/2"].usWeightClass = 500
+    font["OS/2"].usWeightClass = WEIGHTS[weight]
 
-    font.save(OUT)
-    write_test_page()
-    missing = [c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" if c not in letters]
-    print(f"{'':2}{'shape from':15}{'width':>6}{'left':>6}{'right':>6}{'total':>7}  spacing")
-    for r in report:
-        print(f"{r[0]:2}{r[1]:15}{r[2]:>6}{r[3]:>6}{r[4]:>6}{r[5]:>7}  {r[6]}")
-    print("Letters not in the SVG (left as plain Roboto):", " ".join(missing) or "none")
-    print("Saved", OUT)
+    out = os.path.join(HERE, f"LegibleSans-{weight}.ttf")
+    font.save(out)
+    return out, report
 
 
-def write_test_page():
-    """Writes test.html with the font built in, so it opens anywhere."""
-    import base64
-    b64 = base64.b64encode(open(OUT, "rb").read()).decode()
-    html = TEST_PAGE.replace("@@FONT@@", b64)
+def check_edits(recipe):
+    """Repeats the edits on Medium and compares with the drawing, as a self-test."""
+    src = Sources("Medium")
+    letters = read_svg()
+    print("Self-test: scripted edits against the Medium drawing (difference in units)")
+    for ch in sorted(c for c in recipe if recipe[c] is None):
+        x0, y0, x1, y1 = bounds(letters[ch])
+        drawn_w, drawn_h = (x1 - x0) * SCALE, (y1 - y0) * SCALE
+        pts = [p for c in reshape(src, ch) for p in c]
+        w = max(p[0] for p in pts) - min(p[0] for p in pts)
+        h = max(p[1] for p in pts) - min(p[1] for p in pts)
+        print(f"  {ch}: width {w - drawn_w:+.0f}, height {h - drawn_h:+.0f}")
+
+
+def main():
+    recipe, files = {}, {}
+    for weight in WEIGHTS:
+        files[weight], report = build(weight, recipe)
+        print(f"\n{weight}")
+        print(f"{'':2}{'shape from':15}{'width':>6}{'left':>6}{'right':>6}{'total':>7}  spacing")
+        for r in report:
+            print(f"{r[0]:2}{r[1]:15}{r[2]:>6}{r[3]:>6}{r[4]:>6}{r[5]:>7}  {r[6]}")
+    missing = [c for c in ALPHABET if c not in recipe]
+    print("\nLetters not in the SVG (left as plain Roboto):", " ".join(missing) or "none")
+    check_edits(recipe)
+    write_test_page(files)
+    for f in files.values():
+        print("Saved", f)
+
+
+def write_test_page(files):
+    """Writes test.html with the fonts built in, so it opens anywhere."""
+    faces, buttons = [], []
+    for weight in sorted(files, key=WEIGHTS.get):
+        b64 = base64.b64encode(open(files[weight], "rb").read()).decode()
+        faces.append('@font-face { font-family: "LS Test"; font-weight: %d; '
+                     "src: url(data:font/ttf;base64,%s); }" % (WEIGHTS[weight], b64))
+        buttons.append('<label><input type="radio" name="w" value="%d"%s> %s</label>'
+                       % (WEIGHTS[weight], " checked" if weight == "Medium" else "", weight))
+    html = TEST_PAGE.replace("@@FACES@@", "\n".join(faces)).replace("@@BUTTONS@@", "\n".join(buttons))
     with open(os.path.join(HERE, "test.html"), "w", encoding="utf-8") as fh:
         fh.write(html)
 
@@ -266,10 +420,13 @@ TEST_PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Legible Sans test</title>
 <style>
-@font-face { font-family: "RL Test"; src: url(data:font/ttf;base64,@@FONT@@); }
+@@FACES@@
 body { margin: 0; padding: 24px; background: #fff; color: #111;
-       font-family: "RL Test"; max-width: 1000px; }
-.note { font-family: system-ui, sans-serif; font-size: 14px; color: #555; margin: 28px 0 6px; }
+       font-family: "LS Test"; font-weight: 500; max-width: 1000px; }
+.note { font-family: system-ui, sans-serif; font-weight: 400; font-size: 14px; color: #555; margin: 28px 0 6px; }
+.pick { font-family: system-ui, sans-serif; font-weight: 400; font-size: 18px; margin-bottom: 20px; }
+.pick label { margin-right: 24px; padding: 6px 0; display: inline-block; }
+.pick input { width: 20px; height: 20px; vertical-align: -3px; }
 #box { font-size: 40px; line-height: 1.35; border: 2px solid #999; border-radius: 8px;
        padding: 14px; min-height: 2em; outline: none; }
 .big { font-size: 64px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
@@ -277,6 +434,9 @@ body { margin: 0; padding: 24px; background: #fff; color: #111;
 .s12 { font-size: 12px; line-height: 1.5; }
 p { margin: 0; }
 </style></head><body>
+<div class="pick">Weight:
+@@BUTTONS@@
+</div>
 <div class="note" style="margin-top:0">Type here to try your own words</div>
 <div id="box" contenteditable="true" spellcheck="false">Illicit jilt, fifth trill, little hilltop traffic</div>
 <div class="note">Every letter</div>
@@ -289,6 +449,11 @@ p { margin: 0; }
 <p class="s16">The quick brown fox jumps over the lazy dog. Illinois millipedes fill little jam jars at the hilltop traffic light, while Jill flits from trellis to lily with a fifth jiffy bag of tiny title fittings. Pack my box with five dozen liquor jugs. How vexingly quick daft zebras jump!</p>
 <div class="note">Reading size, small</div>
 <p class="s12">The quick brown fox jumps over the lazy dog. Illinois millipedes fill little jam jars at the hilltop traffic light, while Jill flits from trellis to lily with a fifth jiffy bag of tiny title fittings. Pack my box with five dozen liquor jugs. How vexingly quick daft zebras jump!</p>
+<script>
+document.querySelectorAll('input[name=w]').forEach(function (r) {
+  r.addEventListener('change', function () { document.body.style.fontWeight = r.value; });
+});
+</script>
 </body></html>
 """
 

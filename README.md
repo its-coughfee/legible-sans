@@ -1,6 +1,6 @@
 # Legible Sans
 
-A medium-weight sans-serif made by mixing three fonts from the Roboto family. It aims for the legibility of a monospaced font without the rigidity and odd appearance.
+A sans-serif in Regular, Medium and Bold, made by mixing three fonts from the Roboto family. It aims for the legibility of a monospaced font without the rigidity and odd appearance.
 
 ![Sample of Legible Sans](proof.png)
 
@@ -17,22 +17,24 @@ Everything in between keeps its natural proportions, so the widths are evened ou
 
 ## What it's made from
 
-- **Capitals** are mostly Roboto Semi-Condensed Medium. A, J, L, O, Q and R are Roboto Medium, and C, G, H, I and K are Roboto Mono Medium.
-- **Lowercase** is mostly Roboto Medium, with m and w from Roboto Semi-Condensed and c from Roboto Mono.
+- **Capitals** are mostly Roboto Semi-Condensed. A, J, L, O, Q and R are Roboto, and C, D, G, H, I and K are Roboto Mono.
+- **Lowercase** is mostly Roboto, with m and w from Roboto Semi-Condensed and c, d, g and q from Roboto Mono.
 - **i, j, l, t, r and f** are Roboto Mono shapes, most of them redrawn to be narrower, and **h** has a slightly shortened stem. The capital "i" has serifs (bars across its top and bottom) and the lowercase "L" has a foot, so capital "i", lowercase "L" and the digit one all look different.
-- **Everything else** (digits, punctuation, accented letters, symbols) is unchanged Roboto Medium.
+- **Everything else** (digits, punctuation, accented letters, symbols) is unchanged Roboto.
 
 Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. The joined-up fi, ff and ffi shapes are switched off.
 
 ## Using it
 
-Download [LegibleSans-Medium.ttf](LegibleSans-Medium.ttf) and install it. Open [test.html](test.html) in a browser to try the font without installing it.
+Download and install [LegibleSans-Regular.ttf](LegibleSans-Regular.ttf), [LegibleSans-Medium.ttf](LegibleSans-Medium.ttf) and [LegibleSans-Bold.ttf](LegibleSans-Bold.ttf). Open [test.html](test.html) in a browser to try the font without installing it.
 
-This is an early version with one weight. Accented letters have not been checked against the new shapes.
+This is an early version. Accented letters have not been checked against the new shapes.
 
 ## Building it yourself
 
-The letter shapes live in `Legible Sans.svg`, drawn in Inkscape. `build.py` reads that drawing and the three Roboto fonts in `sources/`, then writes the font and the test page.
+The letter shapes live in `Legible Sans.svg`, drawn in Inkscape. `build.py` reads that drawing and the Roboto fonts in `sources/`, then writes the fonts and the test page.
+
+The drawing is Medium weight. For Regular and Bold, untouched letters are taken from the source fonts at that weight, and the reshaped letters are rebuilt by repeating the drawing's edits by script.
 
 ```
 py -m pip install fonttools
