@@ -21,7 +21,8 @@ Everything in between keeps its natural proportions, so the widths are evened ou
 - **Lowercase** is mostly Roboto, with m and w from Roboto Semi-Condensed and c, d, g and q from Roboto Mono.
 - **i, j, l, t, r and f** are Roboto Mono shapes, most of them redrawn to be narrower. The capital "i" has serifs (bars across its top and bottom) and the lowercase "L" has a foot, so capital "i", lowercase "L" and the digit one all look different.
 - **The zero** is Roboto Mono's, with a stripe through it, so it can't be mistaken for a capital O. It keeps the width of Roboto's zero, so columns of numbers still line up.
-- **Everything else** (the other digits, punctuation, accented letters, symbols) is unchanged Roboto.
+- **Accented letters** are built from the letters above, so they change with them.
+- **Everything else** (the other digits, punctuation, symbols) is unchanged Roboto.
 
 Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. The joined-up fi, ff and ffi shapes are switched off.
 
@@ -29,7 +30,7 @@ Spacing follows the source fonts, loosened slightly throughout, with hand-set sp
 
 Download and install [LegibleSans-Regular.ttf](LegibleSans-Regular.ttf), [LegibleSans-Medium.ttf](LegibleSans-Medium.ttf) and [LegibleSans-Bold.ttf](LegibleSans-Bold.ttf). Open [test.html](test.html) in a browser to try the font without installing it.
 
-This is an early version. Accented letters (é, í, ñ, č and so on) follow the new shapes, with each accent moved to suit the letter under it. Letters with a stroke through them, such as ł, ŧ and đ, are still Roboto's original shapes.
+This is an early version. Accented letters (é, í, ñ, č and so on) follow the new shapes, with each accent moved to suit the letter under it. So do letters with a stroke through them (ł, ŧ, đ, ħ, ø), a hook under them (ą, ę, ų) or a horn (ơ, ư). A few rarer letters, such as æ, œ, ß and þ, are still Roboto's original shapes.
 
 ## Building it yourself
 

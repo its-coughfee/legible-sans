@@ -20,7 +20,9 @@ except for the letters listed in SPACING, which are set by hand.
 
 Accented letters are not in the drawing. Roboto builds each one from the plain
 letter plus an accent, so they pick up the new letters by themselves; the
-build then moves each accent to suit: see fix_accents below.
+build then moves each accent to suit: see fix_accents below. Letters with a
+stroke, hook or horn (ł, đ, ą, ư ...) are single shapes in Roboto, so they are
+rebuilt on the new letters first: see fix_stroke_letters below.
 """
 import base64
 import os
@@ -200,14 +202,23 @@ class Sources:
     def contours(self, key, ch):
         """A letter's outline as [[(x, y, on_curve), ...], ...]."""
         f = self.fonts[key]
-        g = f["glyf"][f.getBestCmap()[ord(ch)]]
-        coords, ends, flags = g.getCoordinates(f["glyf"])
-        out, start = [], 0
-        for end in ends:
-            out.append([(coords[i][0], coords[i][1], bool(flags[i] & 1))
-                        for i in range(start, end + 1)])
-            start = end + 1
-        return out
+        return contours_of(f, f.getBestCmap()[ord(ch)])
+
+    def advance(self, key, ch):
+        f = self.fonts[key]
+        return f["hmtx"][f.getBestCmap()[ord(ch)]][0]
+
+
+def contours_of(font, name):
+    """A glyph's outline as [[(x, y, on_curve), ...], ...]."""
+    g = font["glyf"][name]
+    coords, ends, flags = g.getCoordinates(font["glyf"])
+    out, start = [], 0
+    for end in ends:
+        out.append([(coords[i][0], coords[i][1], bool(flags[i] & 1))
+                    for i in range(start, end + 1)])
+        start = end + 1
+    return out
 
 
 def identify(svg_contours, src, ch):
@@ -444,6 +455,114 @@ def fix_accents(font, old):
     return skipped
 
 
+# ------------------------------------------- letters with a stroke, hook or horn
+
+# Each of these is a plain letter with a stroke through it, a hook under it or a
+# horn on it. Roboto draws each one as a single shape, not as "letter plus
+# accent", so they don't pick up the new letters by themselves.
+STROKE_LETTERS = {
+    "Ø": "O", "ø": "o", "Đ": "D", "Ð": "D", "đ": "d", "Ħ": "H", "ħ": "h",
+    "Ł": "L", "ł": "l", "Ŧ": "T", "ŧ": "t",
+    "Ą": "A", "ą": "a", "Ę": "E", "ę": "e", "Ų": "U", "ų": "u",
+    "Ơ": "O", "ơ": "o", "Ư": "U", "ư": "u",
+}
+
+
+def edges_at(contours, height):
+    """Every place an outline crosses one height, left to right."""
+    xs = []
+    for ring in contours:
+        for (x1, y1, _), (x2, y2, _) in zip(ring, ring[1:] + ring[:1]):
+            if (y1 - height) * (y2 - height) < 0:
+                xs.append(x1 + (x2 - x1) * (height - y1) / (y2 - y1))
+    return sorted(xs)
+
+
+def same_shape(a, b):
+    """Are two outlines the same, give or take a few units and a sideways move?"""
+    if len(a) != len(b):
+        return False
+    ax, bx = min(p[0] for p in a), min(p[0] for p in b)
+    return all(abs((p[0] - ax) - (q[0] - bx)) <= 3 and abs(p[1] - q[1]) <= 3
+               for p, q in zip(a, b))
+
+
+def fix_stroke_letters(font, src, recipe):
+    """Rebuilds the letters in STROKE_LETTERS on the new plain letters.
+
+    Where the plain letter is an untouched copy of Roboto or Roboto
+    Semi-Condensed, the stroke letter is copied from that same font.
+
+    Otherwise (the plain letter is from Roboto Mono, or reshaped) the stroke
+    is lifted out of Roboto's version and laid over the new plain letter,
+    keeping how far it sticks out past the letter's stem on each side.
+
+    Returns the letters it couldn't do, which stay as Roboto drew them."""
+    glyf, hmtx, cmap = font["glyf"], font["hmtx"], font.getBestCmap()
+    skipped = []
+    for ch, plain in STROKE_LETTERS.items():
+        if ord(ch) not in cmap or plain not in recipe:
+            continue
+        name, base = cmap[ord(ch)], cmap[ord(plain)]
+        base_xs = [p[0] for c in contours_of(font, base) for p in c]
+        base_x0, base_x1, base_adv = min(base_xs), max(base_xs), hmtx[base][0]
+        key = recipe[plain]
+
+        if key in ("Roboto", "SemiCondensed") and ord(ch) in src.fonts[key].getBestCmap():
+            glyph = glyph_from_points(src.contours(key, ch), base_x0 - src.info(key, plain)["xmin"])
+            adv = src.advance(key, ch) + base_adv - src.advance(key, plain)
+        else:
+            old_plain, old = src.contours("Roboto", plain), src.contours("Roboto", ch)
+            strokes = [c for c in old if not any(same_shape(c, p) for p in old_plain)]
+            kept = [c for c in old if c not in strokes]
+            if not strokes or len(kept) != len(old_plain):
+                skipped.append(ch)
+                continue
+            old_x0 = min(p[0] for c in old_plain for p in c)
+            old_x1 = max(p[0] for c in old_plain for p in c)
+            # how far Roboto moved the plain letter to make room for the stroke
+            off = min(p[0] for c in kept for p in c) - old_x0
+            now = contours_of(font, base)
+            taller = (max(p[1] for c in now for p in c)
+                      / max(p[1] for c in old_plain for p in c))
+            added = []
+            for stroke in strokes:
+                ys = [p[1] for p in stroke]
+                middle = (min(ys) + max(ys)) / 2
+                dy = round(middle * (taller - 1))
+                left, right = min(p[0] for p in stroke), max(p[0] for p in stroke)
+                was = [x + off for x in edges_at(old_plain, middle)]
+                new = edges_at(now, middle + dy)
+                if len(was) < 2 or len(new) < 2:
+                    break
+                new_left = new[0] + left - was[0]
+                if right > was[-1]:  # sticks out past the letter's right edge
+                    new_right = new[-1] + right - was[-1]
+                else:                # ends inside the letter: measure from the first stem
+                    new_right = new[1] + right - was[1]
+                stretch = (new_right - new_left) / (right - left)
+                added.append([(new_left + (x - left) * stretch, y + dy, on) for x, y, on in stroke])
+            if len(added) != len(strokes):
+                skipped.append(ch)
+                continue
+            # Roboto widens the letter to make room for the stroke. Do the same,
+            # in proportion to how far the stroke sticks out of the new letter.
+            xs = [p[0] for c in added for p in c]
+            old_xs = [p[0] for c in strokes for p in c]
+            out_l, out_r = max(0, base_x0 - min(xs)), max(0, max(xs) - base_x1)
+            old_out_l = max(0, old_x0 + off - min(old_xs))
+            old_out_r = max(0, max(old_xs) - old_x1 - off)
+            room_r = src.advance("Roboto", ch) - src.advance("Roboto", plain) - off
+            shift = round(off * out_l / old_out_l) if old_out_l else 0
+            more = round(room_r * out_r / old_out_r) if old_out_r else 0
+            glyph = glyph_from_points(now + added, shift)
+            adv = base_adv + shift + more
+        glyph.recalcBounds(glyf)
+        glyf[name] = glyph
+        hmtx[name] = (adv, glyph.xMin)
+    return skipped
+
+
 # ------------------------------------------------------------------ building
 
 def build(weight, recipe):
@@ -521,6 +640,11 @@ def build(weight, recipe):
         fix_direction(glyph)
         glyf[name] = glyph
         hmtx[name] = (total, round(lsb))
+
+    # Letters with a stroke, hook or horn (ł, đ, ą, ư ...): rebuild on the new letters.
+    left_alone = fix_stroke_letters(font, src, recipe)
+    if left_alone:
+        print(f"{weight}: stroke letters left as Roboto drew them:", " ".join(left_alone))
 
     # Accented letters: move each accent to suit the new letter underneath it.
     skipped = fix_accents(font, src.fonts["Roboto"])
