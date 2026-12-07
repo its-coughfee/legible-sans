@@ -23,6 +23,9 @@ letter plus an accent, so they pick up the new letters by themselves; the
 build then moves each accent to suit: see fix_accents below. Letters with a
 stroke, hook or horn (ł, đ, ą, ư ...) are single shapes in Roboto, so they are
 rebuilt on the new letters first: see fix_stroke_letters below.
+
+Stand-alone accents (ones typed on their own and stacked onto any letter) are
+added from Roboto's accent shapes: see add_combining_marks below.
 """
 import base64
 import os
@@ -35,6 +38,7 @@ from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen, TTGlyphPointPen
 from fontTools.svgLib.path import parse_path
+from fontTools.ttLib.tables import otTables
 from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -360,13 +364,17 @@ def without_dot(glyph):
     return pen.glyph(), (min(dot_xs) + max(dot_xs)) / 2
 
 
-def fix_accents(font, old):
+def fix_accents(font, old, moves=None):
     """Roboto builds each accented letter as "the plain letter, plus an accent
     placed at a fixed spot", and gives it a fixed width. Those spots and widths
     were right for Roboto's letters. This moves every accent to follow the new
     letter and gives each accented letter the width of its new plain letter.
     The same goes for the Greek and Cyrillic letters Roboto builds from Latin
-    ones. `old` is the untouched Roboto font, for comparison."""
+    ones. `old` is the untouched Roboto font, for comparison.
+
+    If `moves` is a dictionary it is filled in with how far an accent has to
+    move on each changed letter: {glyph: (above sideways, above upwards,
+    below sideways, below upwards)}."""
     glyf, hmtx = font["glyf"], font["hmtx"]
     old_glyf, old_hmtx = old["glyf"], old["hmtx"]
 
@@ -401,6 +409,15 @@ def fix_accents(font, old):
         ys = [y for _, y in points]
         a, b = x_range(points, min(ys), min(ys) + 0.1 * (max(ys) - min(ys)))
         return (a + b) / 2
+
+    if moves is not None:
+        for name in changed:
+            was, now = outline_points(old, name), outline_points(font, name)
+            if was and now:
+                moves[name] = (top_middle(now, name, True) - top_middle(was),
+                               max(y for _, y in now) - max(y for _, y in was),
+                               bottom_middle(now) - bottom_middle(was),
+                               min(y for _, y in now) - min(y for _, y in was))
 
     skipped = []
     for name in font.getGlyphOrder():
@@ -563,6 +580,153 @@ def fix_stroke_letters(font, src, recipe):
     return skipped
 
 
+# -------------------------------------------------------- stand-alone accents
+
+# Accents that can be typed on their own and land on whatever letter comes
+# before them. Roboto has a few (grave, acute, tilde, hook, dot below); Google
+# Fonts asks for these as well. Each is copied from one of Roboto's ready-made
+# accented letters: the letter named here says which accent, and how high or low
+# it sits. None = the hook under ą, which has no single place it attaches.
+COMBINING = {
+    0x0302: "ê", 0x0304: "ā", 0x0306: "ă", 0x0307: "ż", 0x0308: "ä", 0x030A: "å",
+    0x030B: "ő", 0x030C: "ě", 0x0312: "ģ", 0x0326: "ș", 0x0327: "ç", 0x0328: None,
+}
+MARK_X = -550  # where a stand-alone accent is drawn: this far left of the next letter
+
+
+def add_combining_marks(font, old, moves):
+    """Adds the stand-alone accents in COMBINING, and tells apps where on each
+    letter they attach. `moves` comes from fix_accents: Roboto's attachment
+    points were set for its own letters, so they are moved the same way first."""
+    glyf, hmtx, cmap = font["glyf"], font["hmtx"], font.getBestCmap()
+    old_glyf, old_cmap = old["glyf"], old.getBestCmap()
+    gpos, gdef = font["GPOS"].table, font["GDEF"].table
+
+    def lookups(tag):
+        return [gpos.LookupList.Lookup[i] for fr in gpos.FeatureList.FeatureRecord
+                if fr.FeatureTag == tag for i in fr.Feature.LookupListIndex]
+
+    def anchor(x, y):
+        a = otTables.Anchor()
+        a.Format, a.XCoordinate, a.YCoordinate = 1, round(x), round(y)
+        return a
+
+    # 1. Move the attachment points on every letter that changed.
+    for lookup in lookups("mark"):
+        for sub in lookup.SubTable:
+            for name, record in zip(sub.BaseCoverage.glyphs, sub.BaseArray.BaseRecord):
+                g = old_glyf[name]
+                plain = g.components[0].glyphName if g.isComposite() else name
+                if plain not in moves or not hasattr(g, "yMax"):
+                    continue
+                top_dx, top_dy, bottom_dx, bottom_dy = moves[plain]
+                for a in record.BaseAnchor:
+                    if a is None:
+                        continue
+                    above = a.YCoordinate > (g.yMin + g.yMax) / 2
+                    a.XCoordinate += round(top_dx if above else bottom_dx)
+                    a.YCoordinate += round(top_dy if above else bottom_dy)
+
+    # 2. Make the new accents.
+    added = {}  # glyph name -> ("above" / "below" / None, its top, its bottom)
+    order = font.getGlyphOrder()
+    for code, sample in COMBINING.items():
+        if code in cmap:
+            continue
+        if sample is None:
+            accent, lift = old_cmap[0x2DB], 0
+        else:
+            part = old_glyf[old_cmap[ord(sample)]].components[1]
+            accent, lift = part.glyphName, part.y
+        shape = old_glyf[accent]
+        pen = TTGlyphPen(font.getGlyphSet())
+        pen.addComponent(accent, (1, 0, 0, 1, round(MARK_X - (shape.xMin + shape.xMax) / 2), lift))
+        glyph = pen.glyph()
+        name = "uni%04X" % code
+        order.append(name)
+        font.setGlyphOrder(order)
+        glyf[name] = glyph
+        glyph.recalcBounds(glyf)
+        hmtx[name] = (0, glyph.xMin)
+        for table in font["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[code] = name
+        gdef.GlyphClassDef.classDefs[name] = 3  # "this is an accent"
+        if sample is None:
+            kind = None
+        else:
+            kind = "above" if glyph.yMin > 500 else "below"
+        added[name] = (kind, glyph.yMax, glyph.yMin)
+
+    # 3. Tell apps where each new accent attaches, and how accents stack.
+    for tag in ("mark", "mkmk"):
+        for lookup in lookups(tag):
+            for sub in lookup.SubTable:
+                coverage = sub.MarkCoverage if tag == "mark" else sub.Mark1Coverage
+                array = sub.MarkArray if tag == "mark" else sub.Mark1Array
+                like = array.MarkRecord[0]
+                kind = "above" if like.MarkAnchor.YCoordinate > 500 else "below"
+                names = [n for n, v in added.items() if v[0] == kind]
+                for name in names:
+                    record = otTables.MarkRecord()
+                    record.Class = like.Class
+                    record.MarkAnchor = anchor(MARK_X, like.MarkAnchor.YCoordinate)
+                    coverage.glyphs.append(name)
+                    array.MarkRecord.append(record)
+                array.MarkCount = len(array.MarkRecord)
+                if tag == "mkmk":
+                    for name in names:
+                        _, top, bottom = added[name]
+                        record = otTables.Mark2Record()
+                        record.Mark2Anchor = [anchor(MARK_X, top + 116 if kind == "above" else bottom + 99)]
+                        sub.Mark2Coverage.glyphs.append(name)
+                        sub.Mark2Array.Mark2Record.append(record)
+                    sub.Mark2Array.Mark2Count = len(sub.Mark2Array.Mark2Record)
+                    if lookup.LookupFlag & 0x10:  # only looks at a named set of accents
+                        gdef.MarkGlyphSetsDef.Coverage[lookup.MarkFilteringSet].glyphs.extend(names)
+
+    # 4. An i or j loses its dot when an accent lands on it. Roboto has a rule
+    # for that which swaps in spare dotless letters; add the new accents to the
+    # rule, and rebuild the spare letters from the new i and j.
+    gsub = font["GSUB"].table
+    dotless = {cmap[ord("i")]: cmap.get(0x131), cmap[ord("j")]: cmap.get(0x237)}
+    above = [n for n, v in added.items() if v[0] == "above"]
+    for fr in gsub.FeatureList.FeatureRecord:
+        if fr.FeatureTag != "ccmp":
+            continue
+        for index in fr.Feature.LookupListIndex:
+            lookup = gsub.LookupList.Lookup[index]
+            for sub in lookup.SubTable if lookup.LookupType == 6 else []:
+                if sub.Format != 2 or not sub.LookAheadClassDef:
+                    continue
+                look = sub.LookAheadClassDef.classDefs
+                if "gravecomb" not in look:
+                    continue
+                for name in above:
+                    look[name] = look["gravecomb"]
+                swaps = {r.LookupListIndex for rules in sub.ChainSubClassSet if rules
+                         for rule in rules.ChainSubClassRule for r in rule.SubstLookupRecord}
+                for n in swaps:
+                    for single in gsub.LookupList.Lookup[n].SubTable:
+                        for dotted, spare in getattr(single, "mapping", {}).items():
+                            g = glyf[dotted]
+                            if dotless.get(dotted):
+                                parts = [(dotless[dotted], 0, 0)]
+                            elif g.isComposite() and dotless.get(g.components[0].glyphName):
+                                parts = [(dotless[c.glyphName] if k == 0 else c.glyphName, c.x, c.y)
+                                         for k, c in enumerate(g.components)]
+                            else:
+                                continue
+                            pen = TTGlyphPen(font.getGlyphSet())
+                            for part, x, y in parts:
+                                pen.addComponent(part, (1, 0, 0, 1, x, y))
+                            glyph = pen.glyph()
+                            glyf[spare] = glyph
+                            glyph.recalcBounds(glyf)
+                            hmtx[spare] = (hmtx[dotted][0], glyph.xMin)
+    return sorted(added)
+
+
 # ------------------------------------------------------------------ building
 
 def build(weight, recipe):
@@ -647,9 +811,13 @@ def build(weight, recipe):
         print(f"{weight}: stroke letters left as Roboto drew them:", " ".join(left_alone))
 
     # Accented letters: move each accent to suit the new letter underneath it.
-    skipped = fix_accents(font, src.fonts["Roboto"])
+    moves = {}
+    skipped = fix_accents(font, src.fonts["Roboto"], moves)
     if skipped:
         print(f"{weight}: built on a changed letter but left alone:", " ".join(skipped))
+
+    # Stand-alone accents, and where on each letter they attach.
+    add_combining_marks(font, src.fonts["Roboto"], moves)
 
     # The original hinting no longer fits the new shapes, so remove it everywhere.
     for tag in ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX"):

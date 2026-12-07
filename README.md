@@ -30,7 +30,7 @@ Spacing follows the source fonts, loosened slightly throughout, with hand-set sp
 
 Download and install [LegibleSans-Regular.ttf](LegibleSans-Regular.ttf), [LegibleSans-Medium.ttf](LegibleSans-Medium.ttf) and [LegibleSans-Bold.ttf](LegibleSans-Bold.ttf). Open [test.html](test.html) in a browser to try the font without installing it.
 
-This is an early version. Accented letters (é, í, ñ, č and so on) follow the new shapes, with each accent moved to suit the letter under it. So do letters with a stroke through them (ł, ŧ, đ, ħ, ø), a hook under them (ą, ę, ų) or a horn (ơ, ư). A few rarer letters, such as æ, œ, ß and þ, are still Roboto's original shapes.
+This is an early version. Accented letters (é, í, ñ, č and so on) follow the new shapes, with each accent moved to suit the letter under it. So do letters with a stroke through them (ł, ŧ, đ, ħ, ø), a hook under them (ą, ę, ų) or a horn (ơ, ư). Accents can also be typed on their own and will land on whichever letter comes before them. A few rarer letters, such as æ, œ, ß and þ, are still Roboto's original shapes.
 
 ## Building it yourself
 
