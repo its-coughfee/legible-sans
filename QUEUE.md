@@ -5,7 +5,7 @@ Upcoming work for Legible Sans. The top item is next.
 The five numbered items are the checks the Google Fonts checker (Fontspector) still fails. Items 1 to 4 fail the same way on Roboto itself.
 
 1. Clear what is left of the "languages that can't be fully written" check. What remains is: the Vietnamese horn as a stand-alone accent (U+031B), and rare Cyrillic letters for Orok (Ԩ ԩ), Abkhazian (Ԥ ԥ), Itelmen and Khanty (Ԯ ԯ, Ᲊ ᲊ), Northern Yukaghir (Ԝ ԝ), Enets (ˮ) and Church Slavic (ten letters).
-2. Two Cyrillic marks (U+0488 and U+0489) take up no width, which the checker flags. Find out whether that is correct for marks that wrap around another letter, and fix or leave.
+2. Two Cyrillic marks (U+0488 and U+0489) take up no width, which the checker flags. Zero width turned out to be correct, since they wrap around the letter before them; the fault was that Roboto never labelled them as accents. `build.py` now labels them and the fonts are rebuilt. Left to do: commit, and run Fontspector to confirm the complaint is gone (it isn't installed on this computer).
 3. A Greek capital (U+1F4D) has no matching lowercase letter. Add the lowercase or find out why Roboto leaves it out.
 4. About 130 letters have no small-capital version, so Roboto's small-capitals feature is incomplete. Decide between filling the gaps and removing the feature.
 5. Raise the version number from 0.200 to 1.000 or higher, which Google requires. Do this last, when the font is ready to be called a first release.

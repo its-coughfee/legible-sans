@@ -745,6 +745,11 @@ def add_combining_marks(font, old, moves):
             kind = "above" if glyph.yMin > 500 else "below"
         added[name] = (kind, glyph.yMax, glyph.yMin)
 
+    # Roboto's two Cyrillic number signs wrap around the letter before them and
+    # take up no width, but Roboto never labelled them as accents.
+    for code in (0x488, 0x489):
+        gdef.GlyphClassDef.classDefs[cmap[code]] = 3
+
     # 3. Tell apps where each new accent attaches, and how accents stack.
     for tag in ("mark", "mkmk"):
         for lookup in lookups(tag):
