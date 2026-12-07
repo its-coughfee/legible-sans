@@ -224,9 +224,10 @@ def main():
         6: FAMILY.replace(" ", "") + "-Medium",
         8: "its-coughfee",
         9: "its-coughfee, from Roboto by Christian Robertson and Roboto Mono by Google",
-        10: "A legibility-minded mix of Roboto Semi-Condensed capitals, Roboto lowercase "
-            "and reshaped Roboto Mono i, j, l, t, r and f. Based on Roboto and Roboto Mono; "
-            "not affiliated with or endorsed by Google.",
+        10: "Aims for the legibility of a monospaced font without its rigidity: the skinniest "
+            "letters take wider shapes from Roboto Mono, and the widest (capitals, m and w) "
+            "take a gentle reduction in width from Roboto Semi-Condensed. "
+            "Based on Roboto and Roboto Mono; not affiliated with or endorsed by Google.",
         11: URL,
         12: URL,
         13: "This Font Software is licensed under the SIL Open Font License, Version 1.1. "

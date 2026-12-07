@@ -1,8 +1,19 @@
 # Legible Sans
 
-A medium-weight sans-serif made by mixing three fonts from the Roboto family, so that letters which usually look alike are easy to tell apart.
+A medium-weight sans-serif made by mixing three fonts from the Roboto family. It aims for the legibility of a monospaced font without the rigidity and odd appearance.
 
 ![Sample of Legible Sans](proof.png)
+
+## The idea
+
+Monospaced fonts are easy to read letter by letter because every letter gets the same room: the skinny ones are widened and the wide ones are squeezed. But forcing every letter into an identical width makes text look stiff and strange.
+
+Legible Sans borrows both moves, gently:
+
+- **The skinniest letters get wider.** Letters like i, j, l and t take their broader shapes from the monospaced font.
+- **The widest letters get slightly narrower.** The capitals, and m and w, take a gentle reduction in width from the semi-condensed font.
+
+Everything in between keeps its natural proportions, so the widths are evened out without being made identical.
 
 ## What it's made from
 
