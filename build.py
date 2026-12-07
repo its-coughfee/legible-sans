@@ -18,6 +18,9 @@ replaced.
 Spacing (the gap either side of each letter) is copied from the source fonts,
 except for the letters listed in SPACING, which are set by hand.
 
+Kerning (the extra nudge between particular pairs of letters) is Roboto's,
+except for the pairs listed in KERNING: see fix_kerning below.
+
 Accented letters are not in the drawing. Roboto builds each one from the plain
 letter plus an accent, so they pick up the new letters by themselves; the
 build then moves each accent to suit: see fix_accents below. Letters with a
@@ -34,6 +37,7 @@ from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen, TTGlyphPointPen
+from fontTools.otlLib import builder as otl
 from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
@@ -70,6 +74,35 @@ SPACING = {
     "t": (65, 70),
     "r": (70, 30),
     "f": (50, 30),
+}
+
+# Kerning: the extra nudge between two particular letters when they sit side by
+# side, in font units. Minus = closer together, plus = further apart, 0 = no
+# nudge. Every other pair keeps Roboto's own kerning.
+#
+# These are here because Roboto's values were set for its own r, t and f, whose
+# arms reach further right than the ones in this font. Roboto pushed "rt" apart
+# so the arms wouldn't touch (no longer needed), and tucked round letters in
+# under the arm of r and f (now needs a bigger tuck to close the same gap).
+# The comment after each line is Roboto's value at Medium weight.
+# Accented versions of these letters (ŕ, é ...) get the same nudge.
+KERNING = {
+    "rt": 0,     # +50
+    "Pt": 0,     # +14
+    "ra": -55,   # -36
+    "rc": -35,   # -19
+    "rd": -35,   # -19
+    "re": -35,   # -19
+    "rg": -35,   # -19
+    "ro": -40,   # -26
+    "rq": -35,   # -19
+    "fc": -125,  # -24
+    "fd": -125,  # -24
+    "fe": -125,  # -24
+    "fg": -125,  # -24
+    "fq": -125,  # -24
+    "fo": -100,  # 0, so "fo" stays a touch looser than "fe", as in Roboto
+    "to": -45,   # -24
 }
 
 # Where the baseline sits in the drawing for the letters that were reshaped by
@@ -563,6 +596,60 @@ def fix_stroke_letters(font, src, recipe):
     return skipped
 
 
+# -------------------------------------------------------------------- kerning
+
+def pair_kern(lookup, a, b):
+    """The nudge one of Roboto's kerning lists gives to a pair of glyphs."""
+    for sub in lookup.SubTable:
+        firsts = sub.Coverage.glyphs
+        if a not in firsts:
+            continue
+        if sub.Format == 1:  # a list of particular pairs
+            for record in sub.PairSet[firsts.index(a)].PairValueRecord:
+                if record.SecondGlyph == b:
+                    return getattr(record.Value1, "XAdvance", 0) or 0
+        else:                # a grid of groups of similar letters
+            value = (sub.Class1Record[sub.ClassDef1.classDefs.get(a, 0)]
+                     .Class2Record[sub.ClassDef2.classDefs.get(b, 0)].Value1)
+            return getattr(value, "XAdvance", 0) or 0
+    return 0
+
+
+def fix_kerning(font):
+    """Applies KERNING. Roboto keeps most kerning as groups of similar letters,
+    and a group can hold letters this font hasn't changed. So the new values go
+    in as a short list of particular pairs placed ahead of Roboto's lists, which
+    apps read first; everything else is left exactly as Roboto has it."""
+    glyf, cmap = font["glyf"], font.getBestCmap()
+    gpos = font["GPOS"].table
+    lookups = [gpos.LookupList.Lookup[i]
+               for fr in gpos.FeatureList.FeatureRecord if fr.FeatureTag == "kern"
+               for i in sorted(fr.Feature.LookupListIndex)]
+    if any(lookup.LookupType != 2 for lookup in lookups):
+        raise SystemExit("Roboto's kerning is stored in a way fix_kerning doesn't handle")
+
+    accented = {}  # plain letter -> the accented letters built on it
+    for name in font.getGlyphOrder():
+        if glyf[name].isComposite():
+            accented.setdefault(glyf[name].components[0].glyphName, []).append(name)
+
+    new = {}  # which of Roboto's lists -> {(first glyph, second glyph): value}
+    for pair, value in KERNING.items():
+        a, b = cmap[ord(pair[0])], cmap[ord(pair[1])]
+        was = [pair_kern(lookup, a, b) for lookup in lookups]
+        n = next((i for i, v in enumerate(was) if v), 0)
+        for first in [a] + accented.get(a, []):
+            for second in [b] + accented.get(b, []):
+                # only where Roboto kerns the accented pair the same as the plain one
+                if [pair_kern(lookup, first, second) for lookup in lookups] == was:
+                    new.setdefault(n, {})[(first, second)] = value - (sum(was) - was[n])
+    for n, pairs in new.items():
+        records = {p: (otl.buildValue({"XAdvance": v}), None) for p, v in pairs.items()}
+        sub = otl.buildPairPosGlyphsSubtable(records, font.getReverseGlyphMap(), 4, 0)
+        lookups[n].SubTable.insert(0, sub)
+        lookups[n].SubTableCount = len(lookups[n].SubTable)
+
+
 # ------------------------------------------------------------------ building
 
 def build(weight, recipe):
@@ -650,6 +737,9 @@ def build(weight, recipe):
     skipped = fix_accents(font, src.fonts["Roboto"])
     if skipped:
         print(f"{weight}: built on a changed letter but left alone:", " ".join(skipped))
+
+    # Kerning: retune the pairs listed in KERNING for the new letter shapes.
+    fix_kerning(font)
 
     # The original hinting no longer fits the new shapes, so remove it everywhere.
     for tag in ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX"):
@@ -789,6 +879,8 @@ p { margin: 0; }
 <p class="big">ABCDEFGHIJKLM NOPQRSTUVWXYZ abcdefghijklm nopqrstuvwxyz 0123456789</p>
 <div class="note">Lookalikes</div>
 <p class="big">Il1| O0 rn m cl d ij tf</p>
+<div class="note">Kerned pairs (rt, ra, re, ro, fe, fo, to, Pt)</div>
+<p class="big">sort party area tree road coffee fed forest tomato Ptolemy</p>
 <div class="note">Reading size, large</div>
 <p class="s24">The quick brown fox jumps over the lazy dog. Illinois millipedes fill little jam jars at the hilltop traffic light, while Jill flits from trellis to lily with a fifth jiffy bag of tiny title fittings.</p>
 <div class="note">Reading size, normal</div>

@@ -24,7 +24,7 @@ Everything in between keeps its natural proportions, so the widths are evened ou
 - **Accented letters** are built from the letters above, so they change with them.
 - **Everything else** (the other digits, punctuation, symbols) is unchanged Roboto.
 
-Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. The joined-up fi, ff and ffi shapes are switched off.
+Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. Kerning (the nudge between particular pairs of letters) is Roboto's, retuned for a handful of pairs that follow r, t and f. The joined-up fi, ff and ffi shapes are switched off.
 
 ## Using it
 
@@ -43,7 +43,7 @@ py -m pip install fonttools
 py build.py
 ```
 
-The spacing numbers are near the top of `build.py`.
+The spacing and kerning numbers are near the top of `build.py`.
 
 ## Licence and credits
 
