@@ -100,6 +100,9 @@ I_DOT_SHIFT = (-2.5, 3)  # i: Roboto's round dot, placed this far from centred o
 LABEL_FIX = {"text11": "f"}
 
 UPM = 2048
+# Line height: how far a line reaches above and below the baseline. Together
+# they make 2458 units, 1.2 times the font size, matching Roboto on Windows.
+LINE_TOP, LINE_BOTTOM = 1946, 512
 SCALE = UPM / 31.75  # the SVG text was set at 31.75 units per em
 SVGNS = "{http://www.w3.org/2000/svg}"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -241,6 +244,46 @@ def reshape(src, ch):
     return out
 
 
+def fix_direction(glyph):
+    """Makes every outline run the way TrueType expects: the outside of a shape
+    clockwise, a hole inside it (like the middle of an o) the other way round.
+    Roboto Mono's outlines run backwards, so letters taken from it need this."""
+    coords, flags = glyph.coordinates, glyph.flags
+    spans, start = [], 0
+    for end in glyph.endPtsOfContours:
+        spans.append((start, end + 1))
+        start = end + 1
+    polys = [[coords[i] for i in range(a, b)] for a, b in spans]
+
+    def area(p):  # positive = anticlockwise
+        return sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1]
+                   for i in range(len(p))) / 2
+
+    def box(p):
+        return (min(x for x, _ in p), min(y for _, y in p),
+                max(x for x, _ in p), max(y for _, y in p))
+
+    def apart(p, q):  # two outlines that don't touch or sit inside each other
+        a, b = box(p), box(q)
+        return a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1]
+
+    # The biggest outline is always an outside edge. If it runs backwards the
+    # whole letter does, so everything in it is turned round together. A part
+    # standing on its own (the dot of an i) is judged by itself.
+    areas = [area(p) for p in polys]
+    whole_backwards = max(areas, key=abs) > 0
+    for n, (a, b) in enumerate(spans):
+        alone = all(apart(polys[n], other) for m, other in enumerate(polys) if m != n)
+        if areas[n] > 0 if alone else whole_backwards:
+            # reverse this outline, keeping its first point first
+            order = [a] + list(range(b - 1, a, -1))
+            pts = [coords[i] for i in order]
+            fl = [flags[i] for i in order]
+            for k, i in enumerate(range(a, b)):
+                coords[i] = pts[k]
+                flags[i] = fl[k]
+
+
 def glyph_from_points(contours, dx):
     pen = TTGlyphPointPen(None)
     for c in contours:
@@ -308,6 +351,7 @@ def build(weight, recipe):
             glyph = tt.glyph()
         else:
             glyph = glyph_from_points(points, lsb - x0)
+        fix_direction(glyph)
         name = cmap[ord(ch)]
         glyf[name] = glyph
         hmtx[name] = (round(lsb + width + rsb), round(lsb))
@@ -360,6 +404,20 @@ def build(weight, recipe):
         font["name"].setName(text, name_id, 3, 1, 0x409)
     font["head"].fontRevision = float(VERSION)
     font["OS/2"].usWeightClass = WEIGHTS[weight]
+
+    # Line height, set the way Google Fonts asks: one pair of numbers used by
+    # every app, no extra gap, and a "clip" box tall enough for the tallest glyph.
+    os2, hhea, head = font["OS/2"], font["hhea"], font["head"]
+    os2.sTypoAscender = hhea.ascent = LINE_TOP
+    os2.sTypoDescender = hhea.descent = -LINE_BOTTOM
+    os2.sTypoLineGap = hhea.lineGap = 0
+    os2.fsSelection |= 1 << 7  # "use these numbers" switch
+    os2.usWinAscent = max(os2.usWinAscent, head.yMax)
+    os2.usWinDescent = max(os2.usWinDescent, -head.yMin)
+
+    # Roboto maps a stray control character (U+0002) to a blank glyph.
+    for table in font["cmap"].tables:
+        table.cmap.pop(0x02, None)
 
     out = os.path.join(HERE, f"LegibleSans-{weight}.ttf")
     font.save(out)
