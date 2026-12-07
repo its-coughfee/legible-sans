@@ -19,7 +19,7 @@ Everything in between keeps its natural proportions, so the widths are evened ou
 
 - **Capitals** are mostly Roboto Semi-Condensed Medium. A, J, L, O, Q and R are Roboto Medium, and C, G, H, I and K are Roboto Mono Medium.
 - **Lowercase** is mostly Roboto Medium, with m and w from Roboto Semi-Condensed and c from Roboto Mono.
-- **i, j, l, t, r and f** are Roboto Mono shapes, most of them redrawn to be narrower, and **h** has a slightly shortened stem. The capital I has serifs and the lowercase l has a foot, so I, l and 1 all look different.
+- **i, j, l, t, r and f** are Roboto Mono shapes, most of them redrawn to be narrower, and **h** has a slightly shortened stem. The capital "i" has serifs (bars across its top and bottom) and the lowercase "L" has a foot, so capital "i", lowercase "L" and the digit one all look different.
 - **Everything else** (digits, punctuation, accented letters, symbols) is unchanged Roboto Medium.
 
 Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. The joined-up fi, ff and ffi shapes are switched off.
