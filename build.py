@@ -99,6 +99,10 @@ I_DOT_SHIFT = (-2.5, 3)  # i: Roboto's round dot, placed this far from centred o
 # SVG shapes whose label doesn't say which single letter they are.
 LABEL_FIX = {"text11": "f"}
 
+# True = the zero has a stripe through it, so it can't be mistaken for a capital O.
+# False = Roboto's plain zero.
+SLASHED_ZERO = True
+
 UPM = 2048
 # Line height: how far a line reaches above and below the baseline. Together
 # they make 2458 units, 1.2 times the font size, matching Roboto on Windows.
@@ -357,6 +361,20 @@ def build(weight, recipe):
         hmtx[name] = (round(lsb + width + rsb), round(lsb))
         report.append((ch, match or "reshaped", round(width), round(lsb), round(rsb),
                        round(lsb + width + rsb), how))
+
+    # The zero with a stripe through it comes straight from Roboto Mono at this
+    # weight, centred in the room Roboto gives its own zero so that columns of
+    # numbers still line up. It is not in the drawing.
+    if SLASHED_ZERO:
+        points = src.contours("Mono", "0")
+        xs = [p[0] for c in points for p in c]
+        name = cmap[ord("0")]
+        total = hmtx[name][0]
+        lsb = (total - (max(xs) - min(xs))) / 2
+        glyph = glyph_from_points(points, lsb - min(xs))
+        fix_direction(glyph)
+        glyf[name] = glyph
+        hmtx[name] = (total, round(lsb))
 
     # The original hinting no longer fits the new shapes, so remove it everywhere.
     for tag in ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX"):
