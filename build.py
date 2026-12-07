@@ -12,7 +12,7 @@ replaced.
   Medium       The letters are read from the drawing, 'Legible Sans.svg'.
   Other        Letters that are untouched copies of a source font are taken from
   weights      that same source font at the new weight. The letters reshaped by
-               hand in the drawing (f, h, i, l, r, t) are rebuilt by repeating
+               hand in the drawing (f, i, l, r, t) are rebuilt by repeating
                the same edits on the new weight: see EDITS below.
 
 Spacing (the gap either side of each letter) is copied from the source fonts,
@@ -72,7 +72,6 @@ SPACING = {
 # highest point is n above.
 BASELINE = {
     "f": ("bottom", 0),
-    "h": ("bottom", 0),
     "i": ("bottom", 0),
     "l": ("bottom", 0),
     "r": ("bottom", 0),
@@ -95,7 +94,6 @@ EDITS = {
     # crossbar right side, crossbar left side, then the hook
     "f": [((3, 4), 2, 333 / 401), ((30, 31), 32, 256 / 290), (tuple(range(11, 24)), 6, 0.871)],
 }
-H_LOWERED = 34      # h: Roboto's h with everything above the feet lowered this much
 I_DOT_SHIFT = (-2.5, 3)  # i: Roboto's round dot, placed this far from centred on the stem
 
 # SVG shapes whose label doesn't say which single letter they are.
@@ -223,9 +221,6 @@ def identify(svg_contours, src, ch):
 
 def reshape(src, ch):
     """Rebuilds a hand-reshaped letter at this weight by repeating the edits."""
-    if ch == "h":
-        return [[(x, y - H_LOWERED if y > 100 else y, on) for x, y, on in c]
-                for c in src.contours("Roboto", "h")]
     contours = src.contours("Mono", ch)
     pts = [list(p) for c in contours for p in c]
     for moving, anchor, keep in EDITS[ch]:
