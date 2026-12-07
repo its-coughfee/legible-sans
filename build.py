@@ -17,6 +17,10 @@ replaced.
 
 Spacing (the gap either side of each letter) is copied from the source fonts,
 except for the letters listed in SPACING, which are set by hand.
+
+Accented letters are not in the drawing. Roboto builds each one from the plain
+letter plus an accent, so they pick up the new letters by themselves; the
+build then moves each accent to suit: see fix_accents below.
 """
 import base64
 import os
@@ -298,6 +302,148 @@ def glyph_from_points(contours, dx):
     return pen.glyph()
 
 
+# ------------------------------------------------------------ accented letters
+
+def outline_points(font, name):
+    """Every outline point of a glyph, with any parts it is built from in place."""
+    return [tuple(p) for p in font["glyf"][name].getCoordinates(font["glyf"])[0]]
+
+
+def x_range(points, low, high):
+    """Leftmost and rightmost point between two heights, or None if there are none."""
+    xs = [x for x, y in points if low <= y <= high]
+    return (min(xs), max(xs)) if xs else None
+
+
+def stem_at(glyph, height):
+    """Left and right edge of a simple letter's outline at one height."""
+    coords, xs, start = glyph.coordinates, [], 0
+    for end in glyph.endPtsOfContours:
+        ring = [coords[i] for i in range(start, end + 1)]
+        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+            if (y1 - height) * (y2 - height) < 0:
+                xs.append(x1 + (x2 - x1) * (height - y1) / (y2 - y1))
+        start = end + 1
+    return min(xs), max(xs)
+
+
+def without_dot(glyph):
+    """A copy of i or j with the dot taken off, and where the middle of the dot was."""
+    spans, start = [], 0
+    for end in glyph.endPtsOfContours:
+        spans.append((start, end + 1))
+        start = end + 1
+    if len(spans) < 2:
+        raise SystemExit("Expected a letter with a separate dot")
+    coords, flags = glyph.coordinates, glyph.flags
+    dot = max(spans, key=lambda s: min(coords[i][1] for i in range(*s)))
+    dot_xs = [coords[i][0] for i in range(*dot)]
+    pen = TTGlyphPointPen(None)
+    for span in spans:
+        if span == dot:
+            continue
+        pen.beginPath()
+        for i in range(*span):
+            pen.addPoint(coords[i], "line" if flags[i] & 1 else None)
+        pen.endPath()
+    return pen.glyph(), (min(dot_xs) + max(dot_xs)) / 2
+
+
+def fix_accents(font, old):
+    """Roboto builds each accented letter as "the plain letter, plus an accent
+    placed at a fixed spot", and gives it a fixed width. Those spots and widths
+    were right for Roboto's letters. This moves every accent to follow the new
+    letter and gives each accented letter the width of its new plain letter.
+    The same goes for the Greek and Cyrillic letters Roboto builds from Latin
+    ones. `old` is the untouched Roboto font, for comparison."""
+    glyf, hmtx = font["glyf"], font["hmtx"]
+    old_glyf, old_hmtx = old["glyf"], old["hmtx"]
+
+    # Accented i and j sit on a dotless letter. Make those from the new i and j.
+    cmap = font.getBestCmap()
+    dot_middle = {}
+    for letter, dotless in (("i", 0x131), ("j", 0x237)):
+        if dotless in cmap:
+            plain = cmap[ord(letter)]
+            glyph, dot_middle[cmap[dotless]] = without_dot(glyf[plain])
+            glyph.recalcBounds(glyf)
+            glyf[cmap[dotless]] = glyph
+            hmtx[cmap[dotless]] = (hmtx[plain][0], glyph.xMin)
+
+    changed = {name for name in font.getGlyphOrder()
+               if not old_glyf[name].isComposite()
+               and (old_hmtx[name][0] != hmtx[name][0]
+                    or outline_points(old, name) != outline_points(font, name))}
+
+    def top_middle(points, name=None, is_new=False):
+        ys = [y for _, y in points]
+        height = max(ys) - min(ys)
+        if is_new and name in dot_middle:  # where the dot was
+            return dot_middle[name]
+        if is_new and name == cmap.get(ord("l")):  # the stem, not the bar beside it
+            a, b = stem_at(glyf[name], min(ys) + height / 2)
+        else:
+            a, b = x_range(points, max(ys) - 0.1 * height, max(ys))
+        return (a + b) / 2
+
+    def bottom_middle(points):
+        ys = [y for _, y in points]
+        a, b = x_range(points, min(ys), min(ys) + 0.1 * (max(ys) - min(ys)))
+        return (a + b) / 2
+
+    skipped = []
+    for name in font.getGlyphOrder():
+        glyph = glyf[name]
+        if not glyph.isComposite():
+            continue
+        parts = glyph.components
+        if not any(p.glyphName in changed for p in parts):
+            continue
+        base = parts[0].glyphName
+        if base not in changed:
+            skipped.append(name)
+            continue
+        was, now = outline_points(old, base), outline_points(font, base)
+        was_y0, was_y1 = min(y for _, y in was), max(y for _, y in was)
+        now_y0, now_y1 = min(y for _, y in now), max(y for _, y in now)
+        was_x0, was_x1 = min(x for x, _ in was), max(x for x, _ in was)
+        height = was_y1 - was_y0
+        end_was = parts[0].x + old_hmtx[base][0]  # where the next letter would start
+        end_now = parts[0].x + hmtx[base][0]
+        for part in parts[1:]:
+            own = outline_points(old, part.glyphName)
+            if not own:
+                continue
+            xs = [x + part.x for x, _ in own]
+            low = min(y for _, y in own) + part.y
+            high = max(y for _, y in own) + part.y
+            middle = (min(xs) + max(xs)) / 2
+            if part.x == end_was and old_hmtx[part.glyphName][0] > 0 and min(xs) > was_x1 - 5:
+                # a second letter following the first, as in the Dutch "ij"
+                part.x = end_now
+                end_was += old_hmtx[part.glyphName][0]
+                end_now += hmtx[part.glyphName][0]
+                continue
+            over = was_x0 <= middle <= was_x1
+            if over and low >= was_y1 - 0.12 * height:  # an accent above
+                dx = top_middle(now, base, True) - top_middle(was)
+                dy = now_y1 - was_y1
+            elif over and high <= was_y0 + 0.12 * height:  # an accent below
+                dx = bottom_middle(now) - bottom_middle(was)
+                dy = now_y0 - was_y0
+            else:  # a mark beside the letter: keep its distance from that edge
+                dy = now_y1 - was_y1 if low > was_y0 + height / 2 else 0
+                a = x_range(was, low - 60, high + 60) or (was_x0, was_x1)
+                b = x_range(now, low + dy - 60, high + dy + 60) or (
+                    min(x for x, _ in now), max(x for x, _ in now))
+                dx = b[1] - a[1] if middle >= (a[0] + a[1]) / 2 else b[0] - a[0]
+            part.x += round(dx)
+            part.y += round(dy)
+        glyph.recalcBounds(glyf)
+        hmtx[name] = (round(end_now + old_hmtx[name][0] - end_was), glyph.xMin)
+    return skipped
+
+
 # ------------------------------------------------------------------ building
 
 def build(weight, recipe):
@@ -375,6 +521,11 @@ def build(weight, recipe):
         fix_direction(glyph)
         glyf[name] = glyph
         hmtx[name] = (total, round(lsb))
+
+    # Accented letters: move each accent to suit the new letter underneath it.
+    skipped = fix_accents(font, src.fonts["Roboto"])
+    if skipped:
+        print(f"{weight}: built on a changed letter but left alone:", " ".join(skipped))
 
     # The original hinting no longer fits the new shapes, so remove it everywhere.
     for tag in ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX"):
