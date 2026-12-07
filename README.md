@@ -1,0 +1,37 @@
+# Legible Sans
+
+A medium-weight sans-serif made by mixing three fonts from the Roboto family, so that letters which usually look alike are easy to tell apart.
+
+![Sample of Legible Sans](proof.png)
+
+## What it's made from
+
+- **Capitals** are mostly Roboto Semi-Condensed Medium. A, J, L, O, Q and R are Roboto Medium, and C, G, H, I and K are Roboto Mono Medium.
+- **Lowercase** is mostly Roboto Medium, with m and w from Roboto Semi-Condensed and c from Roboto Mono.
+- **i, j, l, t, r and f** are Roboto Mono shapes, most of them redrawn to be narrower, and **h** has a slightly shortened stem. The capital I has serifs and the lowercase l has a foot, so I, l and 1 all look different.
+- **Everything else** (digits, punctuation, accented letters, symbols) is unchanged Roboto Medium.
+
+Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. The joined-up fi, ff and ffi shapes are switched off.
+
+## Using it
+
+Download [LegibleSans-Medium.ttf](LegibleSans-Medium.ttf) and install it. Open [test.html](test.html) in a browser to try the font without installing it.
+
+This is an early version with one weight. Accented letters have not been checked against the new shapes.
+
+## Building it yourself
+
+The letter shapes live in `Legible Sans.svg`, drawn in Inkscape. `build.py` reads that drawing and the three Roboto fonts in `sources/`, then writes the font and the test page.
+
+```
+py -m pip install fonttools
+py build.py
+```
+
+The spacing numbers are near the top of `build.py`.
+
+## Licence and credits
+
+Legible Sans is licensed under the [SIL Open Font License, Version 1.1](OFL.txt). You can use, change and share it freely, but you can't sell the font on its own, and anything made from it must carry the same licence.
+
+It is a modified version of [Roboto](https://github.com/googlefonts/roboto-classic) by Christian Robertson and [Roboto Mono](https://github.com/googlefonts/robotomono), both published by Google under the same licence. Roboto and Roboto Mono are trademarks of Google. Legible Sans is not affiliated with or endorsed by Google.
