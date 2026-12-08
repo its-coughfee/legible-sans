@@ -2,13 +2,13 @@
 
 Upcoming work for Legible Sans. The top item is next.
 
-Item 1 is the only check the Google Fonts checker (Fontspector) still fails, as of the run on 8 December 2026 (version 1.9.3). The "languages that can't be fully written" check passes: the letters for it are built by `add_extra_letters` in `build.py`. The small-capitals check passes because the feature was removed: Roboto's small capitals were its own shapes, not the new ones.
+The Google Fonts checker (Fontspector) fails nothing, as of the run on 8 December 2026 (version 1.9.3): the last failure went when the font's version number was raised to 1.000. The "languages that can't be fully written" check passes: the letters for it are built by `add_extra_letters` in `build.py`. The small-capitals check passes because the feature was removed: Roboto's small capitals were its own shapes, not the new ones.
 
 The checker lives outside the project at `C:\Users\Alex 2\tools\fontspector\fontspector-dev-x86_64-pc-windows-gnu\fontspector.exe`. To rerun it: `fontspector.exe -p googlefonts -l fail LegibleSans-Regular.ttf LegibleSans-Medium.ttf LegibleSans-Bold.ttf`.
 
 The goal for language support (decided 8 December 2026): cover as many languages as the font possibly can, and deliberately go beyond what Roboto covers. So "Roboto fails this too" is not a reason to skip an item.
 
-1. Raise the version number from 0.200 to 1.000 or higher, which Google requires. Do this last, when the font is ready to be called a first release.
+Nothing is queued. Pick from the ideas below, or add something new.
 
 ## Ideas, not yet queued
 

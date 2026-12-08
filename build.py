@@ -53,7 +53,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SVG = os.path.join(HERE, "Legible Sans.svg")
 FONTS = os.path.join(HERE, "sources")  # the Roboto fonts the shapes come from
 FAMILY = "Legible Sans"
-VERSION = "0.200"
+VERSION = "1.000"
 URL = "https://github.com/its-coughfee/legible-sans"
 COPYRIGHT = (
     "Copyright 2026 The Legible Sans Project Authors (" + URL + "). "
