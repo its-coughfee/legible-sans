@@ -56,6 +56,10 @@ Download and install [LegibleSans-Regular.ttf](LegibleSans-Regular.ttf), [Legibl
 
 This is an early version. Accented letters (é, í, ñ, č and so on) follow the new shapes, with each accent moved to suit the letter under it. So do letters with a stroke through them (ł, ŧ, đ, ħ, ø), a hook under them (ą, ę, ų) or a horn (ơ, ư). Accents can also be typed on their own and will land on whichever letter comes before them. A few rarer letters, such as æ, œ, ß and þ, are still Roboto's original shapes.
 
+## Requests
+
+Requests are welcome: a letter that reads badly, a pair of letters spaced too tight or too loose, a language whose letters are missing, or anything else that would make the font more useful to you. [Open an issue](https://github.com/its-coughfee/legible-sans/issues) and tell me what you'd like. A screenshot or the exact text helps.
+
 ## Building it yourself
 
 The letter shapes live in `Legible Sans.svg`, drawn in Inkscape. `build.py` reads that drawing and the Roboto fonts in `sources/`, then writes the fonts, the test page and the sample image above. The image is drawn by Chrome or Edge, and is skipped with a warning if neither is installed.
