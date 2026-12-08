@@ -10,11 +10,11 @@ The goal for language support (decided 8 December 2026): cover as many languages
 
 1. A Greek capital (U+1F4D) has no matching lowercase letter. Add the lowercase or find out why Roboto leaves it out.
 2. About 130 letters have no small-capital version, so Roboto's small-capitals feature is incomplete. Decide between filling the gaps and removing the feature.
-4. Raise the version number from 0.200 to 1.000 or higher, which Google requires. Do this last, when the font is ready to be called a first release.
+3. Raise the version number from 0.200 to 1.000 or higher, which Google requires. Do this last, when the font is ready to be called a first release.
 
 ## Ideas, not yet queued
 
-- Ask the reviewers on the Google Fonts submission (google/fonts issue 11638) whether items 2 and 3 are required for a font built on Roboto, since Roboto fails them too. (Item 1 is being done regardless, because of the language goal above.)
+- Ask the reviewers on the Google Fonts submission (google/fonts issue 11638) whether items 1 and 2 are required for a font built on Roboto, since Roboto fails them too.
 - Google's automatic reply on issue 11638 says the font can't go to human review until it is rebuilt from standard font sources (`.glyphs` or `.ufo`, built with Fontmake), not from the drawing and `build.py`. Decide whether to rebuild that way, or ask a human reviewer first whether the answer is final.
 - The ten Church Slavic letters are assembled from other letters by measurement, not drawn by eye, and nobody who reads Church Slavic has looked at them. The roughest is the wave under Ꙁ ꙁ Ꙃ ꙃ, which sits close under the letter. Worth a pass in the drawing, or a look from someone who knows the script. The same goes for the letters added for Khanty, Abkhazian, Itelmen, Orok, Northern Yukaghir and Enets: no reader of those languages has seen them.
 - The Google Fonts post (issue 11638) says four checks fail and names Khanty and Church Slavic; once this work is pushed it is three, and the post wants updating.
