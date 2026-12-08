@@ -58,6 +58,26 @@ Thin letters are the obvious candidates. In most sans-serif fonts i and l are si
 - **Why it matters here:** it is a reason not to space everything out as far as a monospaced font does. Legible Sans widens only the thin letters and leaves the others their natural widths.
 - **A caution:** how sensitive each reader was to crowding did not explain the result, so crowding is not the whole story.
 
+## A sweet spot that differs from reader to reader
+
+Put together, the studies above suggest why the same font can feel easier to one reader and harder to another. This section is an interpretation, not a finding from any one study.
+
+Practised readers take in several letters at once, in chunks. Spacing pulls on that in two opposite directions:
+
+- **Too tight:** neighbouring letters blur into each other (crowding), so each chunk is harder to make out.
+- **Too wide:** fewer letters fit in the small patch of sharp vision, so each chunk holds less, and the gaps between words stand out less from the gaps between letters.
+
+Every reader has a sweet spot between those two costs, and it is not in the same place for everyone.
+
+**Joo, White, Strodtman and Yeatman, 2018. "Optimizing text for an individual's visual system."** [Paper](https://edneuro.stanford.edu/wp-content/uploads/2021/09/Optimizing-text-for-an-individuals-visual-system.pdf)
+
+- **What they found:** people who were more affected by crowding read faster when the letters, words and lines were spaced further apart. Others did not benefit. The authors argue for fitting text to the reader, not for one best setting.
+- **Limits:** the author list is from memory of the paper and was not checked against it.
+
+**What this means for Legible Sans:** a reader for whom crowding costs a lot should gain from the extra room. A reader for whom it costs very little gets only the downside. One fluent reader who tried an early sample described exactly that: difficulty following the words, and having to refocus before each one. That sample had Roboto's original gap between words, which was too small beside the loosened letters and has since been widened.
+
+So this font is not meant to be easier for everyone. If it feels harder to read than an ordinary sans-serif, that is a real effect and not a fault in the reader.
+
 ## What about monospaced fonts?
 
 **Rello and Baeza-Yates, 2013. "Good Fonts for Dyslexia."** 48 readers with dyslexia read twelve texts in twelve fonts, and monospaced, sans-serif and upright fonts came out ahead. This is often quoted in favour of monospaced fonts.

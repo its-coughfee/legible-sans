@@ -16,6 +16,8 @@ The goal for language support (decided 8 December 2026): cover as many languages
 
 ## Ideas, not yet queued
 
+- Say in the readme who the font may not suit (`RESEARCH.md` now does, in its "sweet spot" section). A Reddit commenter (8 December 2026) who reads fluently found the sample hard to follow: eyes jumping, refocusing before every word. This matches Korinth 2020, already in `RESEARCH.md`: wider letter spacing helps slower, letter-by-letter readers and disrupts fast readers who take in letters in chunks. The commenter saw the old sample image, before the word gap was widened, so it may be worth asking them to look again.
+
 - Ask the reviewers on the Google Fonts submission (google/fonts issue 11638) whether items 3 and 4 are required for a font built on Roboto, since Roboto fails them too.
 - Google's automatic reply on issue 11638 says the font can't go to human review until it is rebuilt from standard font sources (`.glyphs` or `.ufo`, built with Fontmake), not from the drawing and `build.py`. Decide whether to rebuild that way, or ask a human reviewer first whether the answer is final.
 - The ten Church Slavic letters are assembled from other letters by measurement, not drawn by eye, and nobody who reads Church Slavic has looked at them. The roughest is the wave under Ꙁ ꙁ Ꙃ ꙃ, which sits close under the letter. Worth a pass in the drawing, or a look from someone who knows the script. The same goes for the letters added for Khanty, Abkhazian, Itelmen, Orok, Northern Yukaghir and Enets: no reader of those languages has seen them.
