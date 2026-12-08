@@ -32,6 +32,7 @@ Stand-alone accents (ones typed on their own and stacked onto any letter) are
 added from Roboto's accent shapes: see add_combining_marks below.
 """
 import base64
+import math
 import os
 import re
 import subprocess
@@ -876,6 +877,35 @@ TAIL_LETTERS = {
 LEFT_HOOK_LETTERS = {0x0528: "Ӈ", 0x0529: "ӈ"}  # Ԩ ԩ  En with left hook (Orok)
 HOOK_REACH = -30  # how far left of the letter's own space the hook tip may reach
 HORN = 0x031B     # the Vietnamese horn of ơ and ư, as a stand-alone accent
+CAP = 1456        # the height of a capital letter
+
+# Ᲊ ᲊ  Tje (Khanty), built from the hard sign.
+TJE = {0x1C89: "Ъ", 0x1C8A: "ъ"}
+
+# The letters below are for Church Slavic.
+# Ꙁ ꙁ  Zemlya and Ꙃ ꙃ Dzelo:  new letter: (the Z it is built on, has a bar?)
+ZEMLYA = {0xA640: ("Z", False), 0xA641: ("z", False),
+          0xA642: ("Z", True), 0xA643: ("z", True)}
+WAVE_WIDTH = 0.95     # the wave under the Z, as a share of the Z's bottom bar
+# The next three are in thicknesses of the Z's bottom bar.
+WAVE_LINE = 0.9       # how thick the wave's line is
+WAVE_DIP = 1.1        # how far the wave swings either side of its slope
+WAVE_FALL = 2.6      # how much lower its left end is than its right; much more
+                      # and the wave goes deeper than apps leave room for (about 550)
+DZELO_BAR_INSET = 0.1  # the bar stops this share of the letter's width short of each side
+# Ꙋ ꙋ  Monograph Uk:  new letter: (round letter for the bowl, letter whose
+# sloping stroke the arms copy, bowl height, width of the bowl's hole), the
+# last two as shares of the font's 2048-unit square.
+UK = {0xA64A: ("O", "V", 0.43, 0.30), 0xA64B: ("o", "v", 0.34, 0.16)}
+UK_SPREAD = 0.42  # how far apart the small letter's arms end
+UK_GAP = 70       # space each side
+# Ꙍ ꙍ  Broad Omega, from the Greek ω.
+BROAD_OMEGA = {0xA64C: "ω", 0xA64D: "ω"}
+OMEGA_WIDEN = 1.12# the capital is this much wider than ω (and 1456/1082 taller)
+# Ꙗ ꙗ  Iotified A:  new letter: (the A, the letter its stem and bar come from)
+IOTIFIED_A = {0xA656: ("А", "Ю"), 0xA657: ("а", "ю")}
+IOTIFIED_GAP = 0.35        # capital: space from stem to А's foot, in stem widths
+IOTIFIED_SMALL_GAP = 0.8   # small: space from stem to а, as a share of ю's
 
 
 def add_extra_letters(font):
@@ -911,8 +941,9 @@ def add_extra_letters(font):
             pen.addComponent(part, (1, 0, 0, 1, round(x), round(y)))
         return pen.glyph()
 
-    def kern_like(new, like, as_first=True):
-        """Gives a new letter the same kerning as the letter it looks like."""
+    def kern_like(new, like, as_first=True, as_second=True):
+        """Gives a new letter the same kerning as the letter it looks like: on
+        its right-hand side (as_first), its left-hand side (as_second), or both."""
         for fr in gpos.FeatureList.FeatureRecord:
             if fr.FeatureTag != "kern":
                 continue
@@ -924,7 +955,7 @@ def add_extra_letters(font):
                         sub.Coverage.glyphs.append(new)
                         if like in sub.ClassDef1.classDefs:
                             sub.ClassDef1.classDefs[new] = sub.ClassDef1.classDefs[like]
-                    if like in sub.ClassDef2.classDefs:
+                    if as_second and like in sub.ClassDef2.classDefs:
                         sub.ClassDef2.classDefs[new] = sub.ClassDef2.classDefs[like]
 
     for code, like in SAME_SHAPE.items():
@@ -967,6 +998,165 @@ def add_extra_letters(font):
         shift = max(0, HOOK_REACH - tip)
         glyph = glyph_from_points([shape], shift)
         add(code, glyph, hmtx[cmap[ord(model)]][0] + shift)
+
+    def box(points):
+        xs, ys = [x for x, _, _ in points], [y for _, y, _ in points]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def moved(ring, dx, dy=0):
+        return [(x + dx, y + dy, on) for x, y, on in ring]
+
+    def rect(x0, y0, x1, y1):
+        return [(x1, y1, True), (x1, y0, True), (x0, y0, True), (x0, y1, True)]
+
+    def add_shape(code, rings, advance, shift=0):
+        return add(code, glyph_from_points(rings, shift), advance + shift)
+
+    # Tje: a Т whose stem carries the bowl of Ь. Roboto's Ъ is that with only
+    # the left half of the bar, so the bar is stretched to match on the right.
+    for code, model in TJE.items():
+        if code in cmap:
+            continue
+        base = cmap[ord(model)]
+        rings = contours_of(font, base)
+        bar = min(rings, key=len)
+        body = max(rings, key=len)
+        top = box(body)[3]
+        stem = [x for x, y, _ in body if y == top]
+        right = min(stem) + max(stem) - box(bar)[0]  # as far right of the stem as it is left
+        wide = [(right if x == box(bar)[2] else x, y, on) for x, y, on in bar]
+        name = add_shape(code, [wide, body], hmtx[base][0])
+        kern_like(name, base)
+
+    # Zemlya and Dzelo: a Z with a wave under it; Dzelo has a bar through the
+    # middle as well. The wave is a line nearly as thick as the Z's bottom bar.
+    # It leaves the bar's right-hand end heading down and left, dips, and
+    # ends on a rise.
+    def wave_under(left, right, thick):
+        line = thick * WAVE_LINE
+        dip, fall = thick * WAVE_DIP, thick * WAVE_FALL
+        steps = 40
+        middle = []
+        for n in range(steps + 1):
+            u = n / steps
+            middle.append((right - u * (right - left),
+                           thick / 2 - dip * math.sin(1.5 * math.pi * u) - fall * u))
+        upper, lower = [], []
+        for n, (x, y) in enumerate(middle):
+            (xa, ya), (xb, yb) = middle[max(n - 1, 0)], middle[min(n + 1, steps)]
+            along = math.hypot(xb - xa, yb - ya)
+            nx, ny = -(yb - ya) / along * line / 2, (xb - xa) / along * line / 2
+            upper.append((x - nx, y - ny, True))
+            lower.append((x + nx, y + ny, True))
+        return upper[::-1] + lower  # clockwise: back along the top, out along the bottom
+
+    for code, (plain, barred) in ZEMLYA.items():
+        if code in cmap:
+            continue
+        base = cmap[ord(plain)]
+        rings = contours_of(font, base)
+        foot = min((r for r in rings if len(r) == 4), key=lambda r: box(r)[1])
+        fx0, _, fx1, thick = box(foot)
+        x0, _, x1, height = box([p for r in rings for p in r])
+        inside = thick * WAVE_LINE / 2  # keeps the wave's start inside the bar
+        rings = rings + [wave_under(fx1 - WAVE_WIDTH * (fx1 - fx0), fx1 - inside, thick)]
+        if barred:
+            inset = (x1 - x0) * DZELO_BAR_INSET
+            rings.append(rect(x0 + inset, (height - thick) / 2, x1 - inset, (height + thick) / 2))
+        name = add_shape(code, rings, hmtx[base][0])
+        kern_like(name, base)
+
+    # Monograph Uk: a round bowl with two arms rising from its top, like an 8
+    # left open. The bowl is the font's own O or o made smaller, with the
+    # inside shrunk less than the outside so the line keeps its thickness.
+    for code, (round_letter, arms_letter, bowl_height, counter) in UK.items():
+        if code in cmap:
+            continue
+        outer, inner = sorted(contours_of(font, cmap[ord(round_letter)]),
+                              key=lambda r: box(r)[0])
+        ox0, oy0, ox1, oy1 = box(outer)
+        ix0, iy0, ix1, iy1 = box(inner)
+        side, floor = ix0 - ox0, iy0 - oy0  # the line's thickness at the side and the bottom
+        arm = contours_of(font, cmap[ord(arms_letter)])[0]
+        arm_top = max(y for _, y, _ in arm)
+        across = sorted(x for x, y, _ in arm if y == arm_top)
+        across = across[-1] - across[0]  # a sloping stroke's width, measured level
+        width = 2 * side + counter * UPM
+        top = bowl_height * UPM
+
+        def fitted(ring, frm, to):
+            (a0, b0, a1, b1), (c0, d0, c1, d1) = frm, to
+            return [(c0 + (x - a0) * (c1 - c0) / (a1 - a0),
+                     d0 + (y - b0) * (d1 - d0) / (b1 - b0), on) for x, y, on in ring]
+
+        spread = max(width, UK_SPREAD * UPM) if round_letter.islower() else width
+        left = (spread - width) / 2
+        middle = left + width / 2
+        bowl_out = (left, oy0, left + width, top)
+        bowl_in = (left + side, oy0 + floor, left + width - side, top - floor)
+        join = top - floor
+        rings = [fitted(outer, (ox0, oy0, ox1, oy1), bowl_out),
+                 fitted(inner, (ix0, iy0, ix1, iy1), bowl_in),
+                 [(across, CAP, True), (middle + across / 2, join, True),
+                  (middle - across / 2, join, True), (0, CAP, True)],
+                 [(spread, CAP, True), (middle + across / 2, join, True),
+                  (middle - across / 2, join, True), (spread - across, CAP, True)]]
+        add_shape(code, rings, spread + 2 * UK_GAP, UK_GAP)
+
+    # Broad Omega. The small one is the Greek ω. The capital is ω enlarged to
+    # capital height; enlarging thickens the line, so it starts from an ω
+    # drawn thinner, worked out from Roboto's Regular and Bold.
+    for code, model in BROAD_OMEGA.items():
+        if code in cmap:
+            continue
+        base = cmap[ord(model)]
+        if not chr(code).isupper():
+            name = add(code, joined(parts_of(base)), hmtx[base][0])
+            kern_like(name, base)
+            continue
+        thin, thick = (TTFont(os.path.join(FONTS, f"Roboto-{w}.ttf")) for w in ("Regular", "Bold"))
+        a, b = (contours_of(f, f.getBestCmap()[ord(model)]) for f in (thin, thick))
+
+        def stem(rings):
+            xs = edges_at(rings, 500)
+            return xs[1] - xs[0]
+
+        capital_o = sorted(contours_of(font, cmap[ord("О")]), key=lambda r: box(r)[0])
+        want = box(capital_o[1])[0] - box(capital_o[0])[0]
+        up = CAP / max(y for r in a for _, y, _ in r)
+        # sideways and upward are enlarged by different amounts, so each gets
+        # its own thinning
+        t = (want / OMEGA_WIDEN - stem(a)) / (stem(b) - stem(a))
+        ty = (want / up - stem(a)) / (stem(b) - stem(a))
+        rings = [[((x + t * (x2 - x)) * OMEGA_WIDEN, (y + ty * (y2 - y)) * up, on)
+                  for (x, y, on), (x2, y2, _) in zip(r, r2)] for r, r2 in zip(a, b)]
+        gap = glyf[base].xMin * OMEGA_WIDEN
+        x0, _, x1, _ = box([p for r in rings for p in r])
+        add_shape(code, rings, x1 - x0 + 2 * gap, gap - x0)
+
+    # Iotified A: a stem joined by a bar to А, the way Ю is a stem joined to О.
+    for code, (letter, stem_from) in IOTIFIED_A.items():
+        if code in cmap:
+            continue
+        base, model = cmap[ord(letter)], cmap[ord(stem_from)]
+        straight = [r for r in contours_of(font, model) if len(r) == 4]
+        stem = max(straight, key=lambda r: box(r)[3] - box(r)[1])
+        bar = min(straight, key=lambda r: box(r)[3] - box(r)[1])
+        sx0, _, sx1, stem_top = box(stem)
+        bowl_left = min(box(r)[0] for r in contours_of(font, model) if len(r) != 4)
+        rings = contours_of(font, base)
+        ax0 = box([p for r in rings for p in r])[0]
+        if letter.isupper():
+            _, by0, _, by1 = box(next(r for r in rings if len(r) == 4))  # А's own bar
+            shift = sx1 + (sx1 - sx0) * IOTIFIED_GAP - ax0
+        else:
+            _, by0, _, by1 = box(bar)
+            shift = sx1 + (bowl_left - sx1) * IOTIFIED_SMALL_GAP - ax0
+        reach = edges_at(rings, (by0 + by1) / 2)[0] + shift + (sx1 - sx0) / 2
+        rings = [stem, rect(sx0 + 1, by0, reach, by1)] + [moved(r, shift) for r in rings]
+        name = add_shape(code, rings, hmtx[base][0] + shift)
+        kern_like(name, base, as_second=False)
+        kern_like(name, model, as_first=False)
 
     # The horn. Roboto draws ơ as an o with the horn laid over it, so the horn
     # is whatever part of ơ isn't the o. Typed after any other letter it sits
