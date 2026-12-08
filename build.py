@@ -1352,9 +1352,10 @@ def build(weight, recipe):
         6: f"{FAMILY.replace(' ', '')}-{weight}",
         8: "its-coughfee",
         9: "its-coughfee, from Roboto by Christian Robertson and Roboto Mono by Google",
-        10: "Aims for the legibility of a monospaced font without its rigidity: the skinniest "
-            "letters take wider shapes from Roboto Mono, and the widest (capitals, m and w) "
-            "take a gentle reduction in width from Roboto Semi-Condensed. "
+        10: "Letter widths are evened out, for some of the steady rhythm of a monospaced font "
+            "without the stiffness: the skinniest letters take wider shapes from Roboto Mono, "
+            "and the widest (capitals, m and w) take a gentle reduction in width from Roboto "
+            "Semi-Condensed. Made for short text read at a glance, such as task lists and labels. "
             "Based on Roboto and Roboto Mono; not affiliated with or endorsed by Google.",
         11: URL,
         12: URL,
