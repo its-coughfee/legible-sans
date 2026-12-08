@@ -84,8 +84,30 @@ So this font is not meant to be easier for everyone. If it feels harder to read 
 
 It is weak support. [Later researchers pointed out](https://link.springer.com/chapter/10.1007/978-3-030-90984-0_13) that the study did not control for letter spacing, so the fonts that won may have won because their letters sat further apart, not because of their shapes. That reading fits the idea behind Legible Sans, but it has not been tested either.
 
+## Where it doesn't add up
+
+The studies above do not fit together neatly, and they do not fully explain why I find this font easier. These are the loose ends.
+
+**I read fluently, and it still feels easier to me.** I don't read letter by letter. Like most practised readers I take in whole words, and I can read a sentence with the middle letters of every word scrambled. Korinth's study says a reader like that should be slowed by extra room, not helped. Three things might explain the gap, and none has been tested:
+
+- **Easier is not the same as faster.** Korinth measured reading rate. A font could feel less tiring, or cause fewer misreadings, without being any quicker. No study here measured comfort.
+- **How much crowding costs a reader may be separate from how fluently they read.** The ADHD studies found adults who identified a lone letter perfectly well and still struggled when letters sat close. A fast reader could be one of them. Against this, Korinth found that each reader's sensitivity to crowding did not explain their result.
+- **It may be preference.** I already liked monospaced fonts before I made this one. Liking how a font looks, or being used to it, can make it feel easier without it reading any better.
+
+**Reading whole words still depends on the letters.** It is tempting to think a fluent reader recognises a word by its outline, so the individual letters stop mattering. The usual account among reading researchers is different: the letters of a word are identified at the same time, in parallel, and the word is recognised from them. Scrambled words point the same way, because scrambling changes a word's outline and it can still be read. If that is right, then how easily each letter can be made out matters to fluent readers too, which would make my experience less of a puzzle. This account is from memory of the field and was not checked against sources for this page.
+
+**The spacing studies tested something different from this font.** They added room between every letter evenly. Legible Sans mostly changes the shapes of a few thin letters and adds only a little room everywhere else. A result about even spacing may not carry over.
+
+**The studies and the font's use don't match.** The research covers single letters in a laboratory, or continuous reading of passages. This font is meant for short pieces of text read at a glance, such as a task in a list. Nobody above tested that.
+
+**The spacing studies disagree with each other.** Some found children with dyslexia read faster with wider spacing, some found only fewer errors, and one found no change at all.
+
+**My own case is one person.** I think ADHD may be why I find monospaced text easier, but that is a guess about myself. The ADHD studies measured groups on a laboratory task, and they say nothing about any one reader.
+
 ## What is not known
 
 - Whether crowding in ADHD, measured with single letters in a laboratory, makes ordinary reading harder.
 - Whether widening thin letters helps with reading whole text, as opposed to identifying single letters.
+- Whether a font that feels easier to a reader is actually read more accurately or with less effort.
+- Whether any of this applies to short text read at a glance, which is what the font is for.
 - Whether Legible Sans does any of this. That would need a reading test comparing it with Roboto.

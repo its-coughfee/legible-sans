@@ -8,14 +8,16 @@ The checker lives outside the project at `C:\Users\Alex 2\tools\fontspector\font
 
 The goal for language support (decided 8 December 2026): cover as many languages as the font possibly can, and deliberately go beyond what Roboto covers. So "Roboto fails this too" is not a reason to skip an item.
 
-1. Reword the tagline in the sample image and the opening of the readme so the font doesn't read as a replacement for monospaced fonts. Commenters took it that way. What Alex means: she finds monospaced fonts easier to read and wants that feeling in a font that looks nicer. The paragraphs in the sample image and the readme's research section were rewritten on 8 December 2026 (crowding as the reason, look-alike letters as the bonus), so what is left is the tagline ("The clarity of a monospaced font, without the stiffness.") and the readme's first paragraph and "The idea" section.
+1. Reword the font's built-in description (name 10 in `build.py`), which still says "aims for the legibility of a monospaced font without its rigidity". The readme and the sample image were rewritten on 8 December 2026 to a shape Alex agreed after Reddit feedback: say what the font is (widths evened out, some of the rhythm of a monospaced font without the stiffness), then what it's good for (short text read at a glance: task lists, labels, tickets; her own use is a to-do list app), then why she made it (her reasons and the research, as a guess). The description should match. Don't claim the font lines up like a monospaced one: only the digits do. The tagline stays.
 2. A Greek capital (U+1F4D) has no matching lowercase letter. Add the lowercase or find out why Roboto leaves it out.
 3. About 130 letters have no small-capital version, so Roboto's small-capitals feature is incomplete. Decide between filling the gaps and removing the feature.
 4. Raise the version number from 0.200 to 1.000 or higher, which Google requires. Do this last, when the font is ready to be called a first release.
 
 ## Ideas, not yet queued
 
-- Say in the readme who the font may not suit (`RESEARCH.md` now does, in its "sweet spot" section). A Reddit commenter (8 December 2026) who reads fluently found the sample hard to follow: eyes jumping, refocusing before every word. This matches Korinth 2020, already in `RESEARCH.md`: wider letter spacing helps slower, letter-by-letter readers and disrupts fast readers who take in letters in chunks. The commenter saw the old sample image, before the word gap was widened, so it may be worth asking them to look again.
+- `RESEARCH.md` says fluent readers recognise words from their letters in parallel, not from the word's outline. That was written from memory, and the page says so. Check it against real sources and add a citation.
+
+- A Reddit commenter (8 December 2026) who reads fluently found the sample hard to follow: eyes jumping, refocusing before every word. They saw the old sample image, before the word gap was widened, so it may be worth asking them to look again.
 
 - Capital pairs with an open side facing a neighbour (FF, TT, ER, and anything after E, F, L or T) look a little gappy. Measured on 8 December 2026: all 676 capital pairs sit at Roboto's gap plus the extra 40, so nothing was broken by mixing the fonts; Roboto just barely kerns these. A rule that closes them by a share of the white they hold was built and looked better, then undone because it wasn't what was asked for. Worth doing if Alex wants it.
 - Ask the reviewers on the Google Fonts submission (google/fonts issue 11638) whether items 2 and 3 are required for a font built on Roboto, since Roboto fails them too.

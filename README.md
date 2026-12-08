@@ -1,23 +1,31 @@
 # Legible Sans
 
-A sans-serif in Regular, Medium and Bold, made by mixing three fonts from the Roboto family. It aims for the legibility of a monospaced font without the rigidity and odd appearance.
+A sans-serif in Regular, Medium and Bold, made by mixing three fonts from the Roboto family. Its letter widths are evened out, so it has some of the steady rhythm of a monospaced font without the stiffness.
 
 ![Sample of Legible Sans](proof.png)
 
 ## The idea
 
-Monospaced fonts are easy to read letter by letter because every letter gets the same room: the skinny ones are widened and the wide ones are squeezed. But forcing every letter into an identical width makes text look stiff and strange.
+Monospaced fonts give every letter the same room: the skinny ones are widened and the wide ones are squeezed. That makes each letter easy to pick out, but forcing every letter into an identical width makes text look stiff and strange.
 
 Legible Sans borrows both moves, gently:
 
 - **The skinniest letters get wider.** Letters like i, j, l and t take their broader shapes from the monospaced font.
 - **The widest letters get slightly narrower.** The capitals, and m and w, take a gentle reduction in width from the semi-condensed font.
 
-Everything in between keeps its natural proportions, so the widths are evened out without being made identical.
+Everything in between keeps its natural proportions, so the widths are evened out without being made identical. It is not a monospaced font: letters don't line up in columns, though the digits do.
 
-## Why the wider letters help
+## What it's good for
 
-I made this font because I find monospaced text easier to read, possibly because of ADHD. Nobody has tested this font on readers, so what follows is an educated guess from published research, not a proven claim.
+Short pieces of text that need to be clear at a glance and still fit a narrow space: task lists, labels, tickets, receipts, timetables, part numbers. I'm making it for a to-do list app, where short tasks and subtasks have to stay readable on a phone held upright.
+
+Every letter and digit has its own shape. In many typefaces a capital "i", a lowercase "L" and the digit one are nearly the same vertical stroke, and only the surrounding words tell you which is which. Here each looks different, and the zero has a stripe, so a password, a street address or a part number reads correctly the first time.
+
+It won't suit every reader. Some people find the extra room easier, and some find it slows them down. The research doesn't yet say clearly who is which: see [RESEARCH.md](RESEARCH.md).
+
+## Why I made it
+
+I find monospaced text easier to read, possibly because of ADHD, and I wanted that ease in a font that looks nicer. Nobody has tested this font on readers, so what follows is my educated guess at why it works for me, drawn from published research. It is not a proven claim.
 
 Letters that sit close together interfere with one another. The eye tends to blend neighbouring shapes instead of reading each one, an effect researchers call crowding. In most sans-serifs the letters i, j, l, t and f are thin strokes with little room of their own, which makes them easy to merge into the letter beside them. Giving them wider shapes and more room is the main thing Legible Sans does.
 
@@ -29,10 +37,6 @@ What the research says, with fuller notes in [RESEARCH.md](RESEARCH.md):
 - **Too much room has a cost.** Wider spacing slows fast readers, because the eye has to stop on more words ([Korinth and colleagues, 2020](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7090332/)). So more room is not always better.
 
 Stopping short of a fully monospaced font is a choice about looks, not research. Forcing every letter into one width cramps m and w and makes them look odd, so here they keep close to their natural widths.
-
-## A bonus: letters you can't mix up
-
-The wider shapes bring a side benefit. In many typefaces a capital "i", a lowercase "L" and the digit one are nearly the same vertical stroke, and only the surrounding words tell you which is which. Here each has its own shape, so a password, a street address or a part number reads correctly the first time.
 
 ## What it's made from
 

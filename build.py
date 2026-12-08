@@ -1488,7 +1488,7 @@ BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
 ]
-PROOF_SIZE = (1000, 905)  # the page, in CSS pixels; the image is twice that
+PROOF_SIZE = (1000, 866)  # the page, in CSS pixels; the image is twice that
 
 
 def write_proof(files):
@@ -1541,8 +1541,8 @@ hr { border: 0; border-top: 1px solid #d8d8d8; margin: 30px 0 25.5px; }
 <h1>Legible Sans</h1>
 <p class="sub">The clarity of a monospaced font, without the stiffness.</p>
 <hr>
-<p class="p1">Letters that sit close together interfere with one another: the eye blends neighbours instead of reading each one. Researchers call this crowding. Thin letters like i, l and t are the easiest to lose, so Legible Sans gives them the wider shapes of a monospaced font, and leaves the other letters their natural widths.</p>
-<p class="p2">Studies find that widened narrow letters are recognised more reliably, and that readers with ADHD or dyslexia can be more affected by crowding. As a bonus, a capital I, a small l and the digit 1 each get a shape of their own.</p>
+<p class="p1">Legible Sans evens out the widths of its letters. Thin letters like i, l and t take the wider shapes of a monospaced font, the widest letters are narrowed a little, and the rest keep their natural widths. Each letter gets room of its own, without the text turning stiff.</p>
+<p class="p2">Made for short text that has to be clear at a glance in a narrow space: task lists, labels, tickets and part numbers. A capital I, a small l and the digit 1 each get a shape of their own, and the zero has a stripe.</p>
 <hr style="margin-top:28px;margin-bottom:21.5px">
 <div class="row"><span>Regular</span><div style="font-weight:400">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
 <div class="row"><span>Medium</span><div style="font-weight:500">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
