@@ -16,4 +16,6 @@ The five numbered items are the checks the Google Fonts checker (Fontspector) st
 - The rarer letters æ, œ, ß and þ are still Roboto's original shapes.
 - Letters after f that Roboto doesn't kern (a, s, u and others) sit looser than they do in Roboto, and now looser than the kerned pairs like "fe" and "fo". The hand-set gap on the right of f (30 in `SPACING`) may want reducing, which would then mean easing the f pairs in `KERNING` to match.
 - A stand-alone accent on a tall letter like b or k sits beside the tall stroke, not above it, because that is where Roboto puts its attachment point.
+- Pairs with punctuation, numbers and capitals haven't been measured for over-wide gaps the way the lowercase pairs were.
+- Every letter sits a little loose before j, because j's left gap is measured from its hook below the line, not from its stem. Reducing j's left gap in `SPACING` would fix all of them at once.
 - The saved git sign-in on this computer is the wrong account, so every push needs a one-off workaround.

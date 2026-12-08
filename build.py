@@ -2,8 +2,9 @@
 
 Run with:  py build.py
 Needs:     py -m pip install fonttools
-Output:    LegibleSans-Regular.ttf, LegibleSans-Medium.ttf, LegibleSans-Bold.ttf
-           and test.html
+Output:    LegibleSans-Regular.ttf, LegibleSans-Medium.ttf, LegibleSans-Bold.ttf,
+           test.html, and the sample image proof.png (drawn by Chrome or Edge;
+           skipped with a warning if neither is installed)
 
 How it works: each font starts as a copy of Roboto at the same weight, so
 digits, punctuation and everything else stay as Roboto. Then A-Z and a-z are
@@ -33,6 +34,8 @@ added from Roboto's accent shapes: see add_combining_marks below.
 import base64
 import os
 import re
+import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 
 from fontTools.pens.boundsPen import BoundsPen
@@ -107,6 +110,34 @@ KERNING = {
     "fq": -125,  # -24
     "fo": -100,  # 0, so "fo" stays a touch looser than "fe", as in Roboto
     "to": -45,   # -24
+    # The foot of i and l sticks out to the right at the bottom, while the bar
+    # of t and f, the top of j, and the arms of v, w and y stick out to the left
+    # at the top. Spaced from those outermost points, the two letters pass each
+    # other at different heights and the stems end up far apart. Same again for
+    # a letter with a high arm before l. Roboto has no nudge for any of these.
+    "ij": -200,
+    "lj": -175,
+    "it": -140,
+    "if": -125,
+    "lt": -115,
+    "iv": -100,
+    "lf": -100,
+    "iy": -95,
+    "iw": -80,
+    "lw": -80,
+    "lv": -75,
+    "ly": -70,
+    "rl": -95,
+    "vl": -90,
+    "wl": -85,
+    "yl": -80,
+    # Capital I has the same foot. Gentler than for i: tighter looked cramped.
+    "Ij": -160,
+    "It": -110,
+    "Iv": -90,
+    "Iy": -90,
+    "If": -80,
+    "Iw": -50,
 }
 
 # Where the baseline sits in the drawing for the letters that were reshaped by
@@ -649,6 +680,11 @@ def fix_kerning(font):
     for name in font.getGlyphOrder():
         if glyf[name].isComposite():
             accented.setdefault(glyf[name].components[0].glyphName, []).append(name)
+    # í, ï, ĵ ... are built on the dotless i and j, so count them under i and j
+    for plain, dotless in (("i", 0x131), ("j", 0x237)):
+        if dotless in cmap:
+            accented.setdefault(cmap[ord(plain)], []).extend(
+                [cmap[dotless]] + accented.get(cmap[dotless], []))
 
     new = {}  # which of Roboto's lists -> {(first glyph, second glyph): value}
     for pair, value in KERNING.items():
@@ -1008,6 +1044,7 @@ def main():
     write_test_page(files)
     for f in files.values():
         print("Saved", f)
+    write_proof(files)
 
 
 def write_test_page(files):
@@ -1066,6 +1103,77 @@ document.querySelectorAll('input[name=w]').forEach(function (r) {
 });
 </script>
 </body></html>
+"""
+
+
+# ------------------------------------------------------------ sample image
+
+# Where to look for a browser to draw proof.png. The first one found is used.
+BROWSERS = [
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+]
+PROOF_SIZE = (1000, 905)  # the page, in CSS pixels; the image is twice that
+
+
+def write_proof(files):
+    """Draws proof.png, the sample image shown in the readme, from the fonts
+    just built, so the picture can't fall behind them. PROOF_PAGE below is the
+    page; a browser is run out of sight to turn it into a picture."""
+    browser = next((b for b in BROWSERS if os.path.exists(b)), None)
+    if browser is None:
+        print("WARNING: proof.png was NOT remade: neither Chrome nor Edge was found.")
+        return
+    faces = []
+    for weight in sorted(files, key=WEIGHTS.get):
+        b64 = base64.b64encode(open(files[weight], "rb").read()).decode()
+        faces.append('@font-face { font-family: LS; font-weight: %d; '
+                     "src: url(data:font/ttf;base64,%s); }" % (WEIGHTS[weight], b64))
+    target = os.path.join(HERE, "proof.png")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        page, shot = os.path.join(tmp, "proof.html"), os.path.join(tmp, "proof.png")
+        with open(page, "w", encoding="utf-8") as fh:
+            fh.write(PROOF_PAGE.replace("@@FACES@@", "\n".join(faces)))
+        subprocess.run(
+            [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+             "--force-device-scale-factor=2", "--window-size=%d,%d" % PROOF_SIZE,
+             "--user-data-dir=" + os.path.join(tmp, "profile"),
+             "--screenshot=" + shot, "file:///" + page.replace("\\", "/")],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        if not os.path.exists(shot):
+            print("WARNING: proof.png was NOT remade: the browser didn't produce a picture.")
+            return
+        with open(shot, "rb") as src, open(target, "wb") as dst:
+            dst.write(src.read())
+    print("Saved", target)
+
+
+PROOF_PAGE = """<!doctype html>
+<meta charset="utf-8">
+<style>
+@@FACES@@
+html, body { margin: 0; background: #fff; }
+body { width: 910px; padding: 0 45px; font-family: LS; color: #1e1e1e; overflow: hidden; }
+h1 { font-weight: 700; font-size: 85px; line-height: 1; margin: 0; padding-top: 42px; }
+.sub { font-size: 29px; color: #777; margin: 15.5px 0 0; line-height: 1.2; }
+hr { border: 0; border-top: 1px solid #d8d8d8; margin: 30px 0 25.5px; }
+.p1 { font-size: 26px; line-height: 39px; margin: 0; }
+.p2 { font-size: 20px; line-height: 30px; font-weight: 500; margin: 20.5px 0 0; }
+.row { display: flex; align-items: flex-start; margin-bottom: 18px; }
+.row span { width: 116px; font-size: 14px; color: #777; letter-spacing: .4px; padding-top: 14px; flex: none; }
+.row div { font-size: 31px; line-height: 42px; }
+</style>
+<h1>Legible Sans</h1>
+<p class="sub">The clarity of a monospaced font, without the stiffness.</p>
+<hr>
+<p class="p1">Some typefaces ask you to guess. A capital letter, a lowercase letter and a numeral can share one plain vertical stroke, and only the surrounding words tell you which is which. Legible Sans gives each of them its own shape, so a password, a street address or a part number reads correctly the first time.</p>
+<p class="p2">Narrow letters are given more room and wide letters a little less, which evens out the rhythm of a line without forcing every letter into the same box. The result stays comfortable in long paragraphs and clear at small sizes.</p>
+<hr style="margin-top:28px;margin-bottom:21.5px">
+<div class="row"><span>Regular</span><div style="font-weight:400">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
+<div class="row"><span>Medium</span><div style="font-weight:500">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
+<div class="row"><span>Bold</span><div style="font-weight:700">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
 """
 
 

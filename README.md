@@ -24,7 +24,7 @@ Everything in between keeps its natural proportions, so the widths are evened ou
 - **Accented letters** are built from the letters above, so they change with them.
 - **Everything else** (the other digits, punctuation, symbols) is unchanged Roboto.
 
-Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. Kerning (the nudge between particular pairs of letters) is Roboto's, retuned for a handful of pairs that follow r, t and f. The joined-up fi, ff and ffi shapes are switched off.
+Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. Kerning (the nudge between particular pairs of letters) is Roboto's, retuned for a handful of pairs that follow r, t and f, and tightened where the foot of I, i or l would otherwise leave a wide gap before letters like t, f and v. The joined-up fi, ff and ffi shapes are switched off.
 
 ## Using it
 
@@ -34,7 +34,7 @@ This is an early version. Accented letters (é, í, ñ, č and so on) follow the
 
 ## Building it yourself
 
-The letter shapes live in `Legible Sans.svg`, drawn in Inkscape. `build.py` reads that drawing and the Roboto fonts in `sources/`, then writes the fonts and the test page.
+The letter shapes live in `Legible Sans.svg`, drawn in Inkscape. `build.py` reads that drawing and the Roboto fonts in `sources/`, then writes the fonts, the test page and the sample image above. The image is drawn by Chrome or Edge, and is skipped with a warning if neither is installed.
 
 The drawing is Medium weight. For Regular and Bold, untouched letters are taken from the source fonts at that weight, and the reshaped letters are rebuilt by repeating the drawing's edits by script.
 
