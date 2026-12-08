@@ -84,8 +84,8 @@ SPACING = {
     "i": (85, 85),
     "j": (40, 120),
     "l": (85, 85),
-    "t": (65, 70),
-    "r": (70, 30),
+    "t": (25, 70),
+    "r": (120, 30),
     "f": (50, 30),
 }
 
@@ -100,8 +100,8 @@ SPACING = {
 # The comment after each line is Roboto's value at Medium weight.
 # Accented versions of these letters (ŕ, é ...) get the same nudge.
 KERNING = {
-    "rt": 0,     # +50
-    "Pt": 0,     # +14
+    "rt": 40,    # +50
+    "Pt": 40,    # +14
     "ra": -55,   # -36
     "rc": -35,   # -19
     "rd": -35,   # -19
@@ -116,6 +116,12 @@ KERNING = {
     "fq": -125,  # -24
     "fo": -100,  # 0, so "fo" stays a touch looser than "fe", as in Roboto
     "to": -45,   # -24
+    # The bars of t and f face each other here, with the stems far apart behind
+    # them, so the pair reads as a gap. Roboto has no nudge for these.
+    "tt": -50,
+    "ff": -50,
+    "tf": -50,
+    "ft": -25,
     # The foot of i and l sticks out to the right at the bottom, while the bar
     # of t and f, the top of j, and the arms of v, w and y stick out to the left
     # at the top. Spaced from those outermost points, the two letters pass each
@@ -123,9 +129,9 @@ KERNING = {
     # a letter with a high arm before l. Roboto has no nudge for any of these.
     "ij": -200,
     "lj": -175,
-    "it": -140,
+    "it": -100,
     "if": -125,
-    "lt": -115,
+    "lt": -75,
     "iv": -100,
     "lf": -100,
     "iy": -95,
@@ -139,7 +145,7 @@ KERNING = {
     "yl": -80,
     # Capital I has the same foot. Gentler than for i: tighter looked cramped.
     "Ij": -160,
-    "It": -110,
+    "It": -70,
     "Iv": -90,
     "Iy": -90,
     "If": -80,
