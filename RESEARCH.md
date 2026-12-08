@@ -1,0 +1,71 @@
+# The research behind Legible Sans
+
+Legible Sans widens the thinnest letters (i, j, l, t, f and r) so they are harder to lose among their neighbours. This page sets out what published research says about that idea, and where the evidence runs out.
+
+It was gathered on 8 December 2026 from web searches, reading abstracts and summaries of each study, not the full papers. Treat it as a reading list with notes, not a review. Corrections are welcome.
+
+## The short version
+
+- Nobody has tested Legible Sans on readers. Nothing here proves the font helps anyone.
+- No published study has tested any font on readers with ADHD.
+- The idea is still a reasonable guess. Widening thin letters has been shown to make them easier to identify, and people with ADHD or dyslexia have been found to be more affected than others when letters sit close together.
+
+## Crowding: why close letters blend
+
+A letter that is easy to identify on its own becomes harder to identify when other letters sit close beside it. Vision researchers call this crowding. The neighbouring shapes interfere with each other, and the eye tends to blend them instead of reading each one.
+
+Thin letters are the obvious candidates. In most sans-serif fonts i and l are single strokes with very little room of their own, so they sit closer to their neighbours than any other letter does.
+
+## Widening thin letters makes them easier to identify
+
+**Beier and Larson, 2010. "Design Improvements for Frequently Misrecognized Letters." Information Design Journal 18(2).** [Paper](https://www.microsoft.com/en-us/research/uploads/prod/2021/06/Beier-Larson-2010-Design-Improvements-for-Frequently-Misrecognized-Letters.pdf)
+
+- **What they did:** drew several versions of the letters people most often misread, inside three test fonts, and measured how well each version was identified at a distance and when flashed briefly. One of their groups was the thin letters i, j, l, t and f.
+- **What they found:** broader versions of letters such as t, l and j were identified better. A serif on i and j helped at a distance.
+- **Why it matters here:** this is the closest match to what Legible Sans does: wider shapes for thin letters, and a foot or bars on i, l and capital I.
+- **Limits:** it measured single letters, not reading. The details above come from a [review of the paper](https://typography.guru/journal/what-makes-letters-legible-r37/), not the paper itself.
+
+## People with ADHD may be more affected by crowding
+
+**Stevens, Maron, Nigg, Cheung, Ester and Awh, 2012. "Increased Sensitivity to Perceptual Interference in Adults with Attention Deficit Hyperactivity Disorder." Journal of the International Neuropsychological Society 18(3).** [Abstract](https://www.cambridge.org/core/journals/journal-of-the-international-neuropsychological-society/article/abs/increased-sensitivity-to-perceptual-interference-in-adults-with-attention-deficit-hyperactivity-disorder/5ED8DDAE20A452827C9772762A3AC9B2)
+
+- **What they found:** adults with ADHD did as well as other adults at identifying a target shown on its own, and worse when it was crowded by other shapes.
+- **Limits:** a laboratory task, not reading. The authors say the cause could be stronger visual interference or a difference in how attention is directed.
+
+**Ifrah-Tsruya and colleagues, 2026. "Foveal crowding and segmentation effects in adults with ADHD." Vision Research.** [PubMed](https://pubmed.ncbi.nlm.nih.gov/42308563/)
+
+- **What they found:** 22 adults with ADHD and 23 without identified a letter at the centre of vision. The ADHD group showed stronger crowding and slower responses.
+- **Why it matters here:** the centre of vision is where reading happens, so this is closer to reading than most crowding studies.
+- **Limits:** a small study of single letters. The author name and journal come from a secondary listing and were not checked against the journal.
+
+## More room between letters helps some readers
+
+**Zorzi and colleagues, 2012. "Extra-large letter spacing improves reading in dyslexia." PNAS 109(28).** [PubMed](https://pubmed.ncbi.nlm.nih.gov/22665803/)
+
+- **What they found:** Italian and French children with dyslexia read text more accurately and faster when the letters were spaced further apart, with no training. The authors put this down to crowding.
+
+**Stagg and colleagues, 2021, Anglia Ruskin University.** [University summary](https://www.aru.ac.uk/news/extra-spacing-can-boost-childrens-reading-speed)
+
+- **What they found:** extra-large letter spacing raised reading speed by about 13% for children with dyslexia and about 5% for children without. Coloured overlays made no difference.
+
+**The mixed part:** later studies did not all agree. One found fewer errors but no gain in speed. An eye-tracking study by Łuniewska and colleagues (2022) found no change in accuracy, comprehension or speed, though the children with dyslexia rested their eyes on each word for less time.
+
+## Too much room has a cost
+
+**Korinth, Gerstenberger and Fiebach, 2020. "Wider Letter-Spacing Facilitates Word Processing but Impairs Reading Rates of Fast Readers." Frontiers in Psychology.** [Paper](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7090332/)
+
+- **What they found:** 24 students read text with normal or wider letter spacing while their eye movements were tracked. Wider spacing made single words quicker to process, but the eye stopped on more words, so overall reading was no faster and fast readers were slowed down.
+- **Why it matters here:** it is a reason not to space everything out as far as a monospaced font does. Legible Sans widens only the thin letters and leaves the others their natural widths.
+- **A caution:** how sensitive each reader was to crowding did not explain the result, so crowding is not the whole story.
+
+## What about monospaced fonts?
+
+**Rello and Baeza-Yates, 2013. "Good Fonts for Dyslexia."** 48 readers with dyslexia read twelve texts in twelve fonts, and monospaced, sans-serif and upright fonts came out ahead. This is often quoted in favour of monospaced fonts.
+
+It is weak support. [Later researchers pointed out](https://link.springer.com/chapter/10.1007/978-3-030-90984-0_13) that the study did not control for letter spacing, so the fonts that won may have won because their letters sat further apart, not because of their shapes. That reading fits the idea behind Legible Sans, but it has not been tested either.
+
+## What is not known
+
+- Whether crowding in ADHD, measured with single letters in a laboratory, makes ordinary reading harder.
+- Whether widening thin letters helps with reading whole text, as opposed to identifying single letters.
+- Whether Legible Sans does any of this. That would need a reading test comparing it with Roboto.

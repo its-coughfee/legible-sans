@@ -1535,8 +1535,8 @@ hr { border: 0; border-top: 1px solid #d8d8d8; margin: 30px 0 25.5px; }
 <h1>Legible Sans</h1>
 <p class="sub">The clarity of a monospaced font, without the stiffness.</p>
 <hr>
-<p class="p1">Monospaced fonts give every letter the same footprint, naturally spacing the letters out and stopping them crowding or blending into one another. Dyslexia-friendly fonts aim for the same generous, even spacing. While Legible Sans mimics this effect, it balances this spacing with fluid character width, keeping a more natural look.</p>
-<p class="p2">Narrow letters are given more room and wide letters a little less, which evens out the rhythm of a line without forcing every letter into the same box. The result stays comfortable in long paragraphs and clear at small sizes.</p>
+<p class="p1">Letters that sit close together interfere with one another: the eye blends neighbours instead of reading each one. Researchers call this crowding. Thin letters like i, l and t are the easiest to lose, so Legible Sans gives them the wider shapes of a monospaced font, and leaves the other letters their natural widths.</p>
+<p class="p2">Studies find that widened narrow letters are recognised more reliably, and that readers with ADHD or dyslexia can be more affected by crowding. As a bonus, a capital I, a small l and the digit 1 each get a shape of their own.</p>
 <hr style="margin-top:28px;margin-bottom:21.5px">
 <div class="row"><span>Regular</span><div style="font-weight:400">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
 <div class="row"><span>Medium</span><div style="font-weight:500">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>

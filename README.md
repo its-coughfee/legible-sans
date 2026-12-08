@@ -15,9 +15,22 @@ Legible Sans borrows both moves, gently:
 
 Everything in between keeps its natural proportions, so the widths are evened out without being made identical.
 
-## Telling letters apart
+## Why the wider letters help
 
-Some typefaces ask you to guess. A capital letter, a lowercase letter and a numeral can share one plain vertical stroke, and only the surrounding words tell you which is which. Legible Sans gives each of them its own shape, so a password, a street address or a part number reads correctly the first time.
+I made this font because I find monospaced text easier to read, possibly because of ADHD. Nobody has tested this font on readers, so what follows is an educated guess from published research, not a proven claim.
+
+Letters that sit close together interfere with one another. The eye tends to blend neighbouring shapes instead of reading each one, an effect researchers call crowding. In most sans-serifs the letters i, j, l, t and f are thin strokes with little room of their own, which makes them easy to merge into the letter beside them. Giving them wider shapes and more room is the main thing Legible Sans does.
+
+What the research says, with fuller notes in [RESEARCH.md](RESEARCH.md):
+
+- **Wider narrow letters are recognised more reliably.** A study of often-misread letters found that broadening letters such as t, l and j, and adding a serif to i, made them easier to identify ([Beier and Larson, 2010](https://www.microsoft.com/en-us/research/uploads/prod/2021/06/Beier-Larson-2010-Design-Improvements-for-Frequently-Misrecognized-Letters.pdf)).
+- **People with ADHD may be more affected by crowding.** Two laboratory studies found that adults with ADHD identified a letter as well as other adults when it stood alone, and worse when it was surrounded by others ([Stevens and colleagues, 2012](https://www.cambridge.org/core/journals/journal-of-the-international-neuropsychological-society/article/abs/increased-sensitivity-to-perceptual-interference-in-adults-with-attention-deficit-hyperactivity-disorder/5ED8DDAE20A452827C9772762A3AC9B2); [a later study of crowding at the centre of vision](https://pubmed.ncbi.nlm.nih.gov/42308563/)). These tested single letters, not reading, and no study has yet tested a font on readers with ADHD.
+- **More room between letters helps some readers.** Children with dyslexia read more accurately, and in some studies faster, with wider letter spacing ([Zorzi and colleagues, 2012](https://pubmed.ncbi.nlm.nih.gov/22665803/); [Stagg and colleagues, 2021](https://www.aru.ac.uk/news/extra-spacing-can-boost-childrens-reading-speed)). Not every later study found the same gain.
+- **Too much room has a cost.** Wider spacing slows fast readers, because the eye has to stop on more words ([Korinth and colleagues, 2020](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7090332/)). That is the reason for widening only the letters that need it, and not making every letter the same width as a monospaced font does.
+
+## A bonus: letters you can't mix up
+
+The wider shapes bring a side benefit. In many typefaces a capital "i", a lowercase "L" and the digit one are nearly the same vertical stroke, and only the surrounding words tell you which is which. Here each has its own shape, so a password, a street address or a part number reads correctly the first time.
 
 ## What it's made from
 
