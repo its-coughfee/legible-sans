@@ -15,6 +15,10 @@ Legible Sans borrows both moves, gently:
 
 Everything in between keeps its natural proportions, so the widths are evened out without being made identical.
 
+## Telling letters apart
+
+Some typefaces ask you to guess. A capital letter, a lowercase letter and a numeral can share one plain vertical stroke, and only the surrounding words tell you which is which. Legible Sans gives each of them its own shape, so a password, a street address or a part number reads correctly the first time.
+
 ## What it's made from
 
 - **Capitals** are mostly Roboto Semi-Condensed. A, J, L, O, Q and R are Roboto, and C, D, G, H, I and K are Roboto Mono.
