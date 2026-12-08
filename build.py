@@ -876,7 +876,17 @@ def add_combining_marks(font, old, moves):
 SAME_SHAPE = {
     0x051C: "W", 0x051D: "w",  # Ԝ ԝ  Cyrillic We (Northern Yukaghir, Kurdish)
     0x02EE: "”",          # ˮ    double apostrophe (Enets, Nenets)
+    0x01B7: "Ӡ", 0x0292: "ӡ",  # Ʒ ʒ  Ezh (Skolt Sami), the shape of Abkhazian Dze
 }
+# A letter that is another one facing the other way:  new letter: the one it mirrors.
+MIRRORED = {0x0186: "C", 0x0254: "c"}  # Ɔ ɔ  Open O (Akan, Ewe, Lingala, Bambara)
+# A letter with a level bar through the middle of its stem:  new letter: the plain one.
+BARRED = {0x0197: "I", 0x0268: "i"}    # Ɨ ɨ  I with stroke
+BAR_WIDTH = 0.6  # the bar's length, as a share of the foot's; it is as thick as a hyphen
+# The glottal stop: a question mark with a stem where the dot was. ʔ and Ɂ are
+# as tall as a capital; ɂ is as tall as a small letter (True).
+GLOTTAL_STOP = {0x0294: False, 0x0241: False, 0x0242: True}
+GLOTTAL_STEM = 0.3  # the small one's stem, as a share of a small letter's height
 # A letter with a square tail under its right-hand stem, like the one Roboto
 # puts on Ң and ң:  new letter: the plain letter it is built on.
 TAIL_LETTERS = {
@@ -1038,6 +1048,74 @@ def add_extra_letters(font):
 
     def add_shape(code, rings, advance, shift=0):
         return add(code, glyph_from_points(rings, shift), advance + shift)
+
+    # Open O: a C turned to face left, with the space on its two sides swapped
+    # to match. Its round side is on the right, so it kerns there like an O.
+    for code, plain in MIRRORED.items():
+        if code in cmap:
+            continue
+        base = cmap[ord(plain)]
+        rings = contours_of(font, base)
+        x0, _, x1, _ = box([p for r in rings for p in r])
+        flipped = [[(x0 + x1 - x, y, on) for x, y, on in reversed(r)] for r in rings]
+        name = add(code, glyph_from_points(flipped, hmtx[base][0] - x1 - x0), hmtx[base][0])
+        kern_like(name, cmap[ord("O" if plain.isupper() else "o")], as_second=False)
+
+    # I with stroke: a bar across the stem, halfway up the part of it that
+    # stands clear of the feet.
+    for code, plain in BARRED.items():
+        if code in cmap:
+            continue
+        base = cmap[ord(plain)]
+        rings = contours_of(font, base)
+        stem = min(rings, key=lambda r: box(r)[1])
+        heights = sorted({y for _, y, _ in stem})
+        middle = (heights[1] + heights[-2]) / 2
+        feet = [x for x, y, _ in stem if y == heights[0]]
+        left, right = edges_at([stem], middle)
+        half = (max(feet) - min(feet)) * BAR_WIDTH / 2
+        hyphen = glyf[cmap[ord("-")]]
+        thick = (hyphen.yMax - hyphen.yMin) / 2
+        centre = (left + right) / 2
+        bar = rect(centre - half, middle - thick, centre + half, middle + thick)
+        name = add_shape(code, rings + [bar], hmtx[base][0])
+        kern_like(name, base)
+
+    # The glottal stop: the hook of the question mark, standing on a stem.
+    # For the small one the hook is squashed to fit; squashing thins the
+    # line across its top, so it starts from a hook drawn thicker, worked
+    # out from Roboto's Regular and Bold.
+    for code, small in GLOTTAL_STOP.items():
+        if code in cmap:
+            continue
+        base = cmap[ord("?")]
+        own = max(contours_of(font, base), key=len)
+        thin, thick = (TTFont(os.path.join(FONTS, f"Roboto-{w}.ttf")) for w in ("Regular", "Bold"))
+        a, b = (max(contours_of(f, f.getBestCmap()[ord("?")]), key=len) for f in (thin, thick))
+        # the hook's first two points are the two ends of its flat bottom
+        if not (len(own) == len(a) == len(b) and own[0][1] == own[1][1]
+                and own[0][2] and own[1][2]):
+            raise SystemExit("Roboto's ? isn't drawn the way add_extra_letters expects")
+
+        def top_line(ring):  # how thick the line is at the top of the hook
+            x0, _, x1, _ = box(ring)
+            ys = edges_at([[(y, x, on) for x, y, on in ring]], (x0 + x1) / 2)
+            return ys[-1] - ys[-2]
+
+        if small:
+            height = glyf[cmap[ord("x")]].yMax
+            stem_top = height * GLOTTAL_STEM
+            room = glyf[cmap[ord("c")]].yMax - stem_top  # round letters reach a little higher
+            squash = room / (box(own)[3] - own[0][1])
+            t = (top_line(own) / squash - top_line(a)) / (top_line(b) - top_line(a))
+            ys = [ya + t * (yb - ya) for (_, ya, _), (_, yb, _) in zip(a, b)]
+            squash = room / (max(ys) - ys[0])
+            hook = [(x, stem_top + (y - ys[0]) * squash, on) for (x, _, on), y in zip(own, ys)]
+        else:
+            hook = own
+        (xa, top, _), (xb, _, _) = hook[0], hook[1]
+        ring = [(xa, top, True), (xa, 0, True), (xb, 0, True), (xb, top, True)] + hook[2:]
+        add_shape(code, [ring], hmtx[base][0])
 
     # Tje: a Т whose stem carries the bowl of Ь. Roboto's Ъ is that with only
     # the left half of the bar, so the bar is stretched to match on the right.
