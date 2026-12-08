@@ -29,7 +29,7 @@ Some typefaces ask you to guess. A capital letter, a lowercase letter and a nume
 - **A few letters Roboto doesn't have** are put together from ones it does, so more languages can be written in full: Ԥ ԥ (Abkhazian), Ԯ ԯ (Khanty, Itelmen), Ԩ ԩ (Orok), Ԝ ԝ (Northern Yukaghir), ˮ (Enets), Ᲊ ᲊ (Khanty), the Church Slavic letters Ꙁ ꙁ, Ꙃ ꙃ, Ꙋ ꙋ, Ꙍ ꙍ and Ꙗ ꙗ, and the Vietnamese horn as a stand-alone accent.
 - **Everything else** (the other digits, punctuation, symbols) is unchanged Roboto.
 
-Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. Kerning (the nudge between particular pairs of letters) is Roboto's, retuned for a handful of pairs that follow r, t and f, and tightened where the foot of I, i or l would otherwise leave a wide gap before letters like t, f and v. The joined-up fi, ff and ffi shapes are switched off.
+Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. The gap between words is widened to match. Kerning (the nudge between particular pairs of letters) is Roboto's, retuned for a handful of pairs that follow r, t and f, and tightened where the foot of I, i or l would otherwise leave a wide gap before letters like t, f and v. The joined-up fi, ff and ffi shapes are switched off.
 
 ## Using it
 

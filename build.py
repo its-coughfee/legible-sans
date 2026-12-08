@@ -74,6 +74,11 @@ WEIGHTS = {"Medium": 500, "Regular": 400, "Bold": 700}
 # It is the "loosen or tighten the whole font" dial. 0 = the source fonts' spacing.
 EXTRA = 40
 
+# WORD_GAP is added to the gap between words (the space character), which is
+# about 508 in Roboto. Looser letters need a wider gap between words to match,
+# or the words start to run together. 0 = Roboto's own gap.
+WORD_GAP = 120
+
 SPACING = {
     "I": (95, 95),
     "i": (85, 85),
@@ -1287,8 +1292,13 @@ def build(weight, recipe):
         glyf[name] = glyph
         hmtx[name] = (total, round(lsb))
 
+    # The gap between words: widen the space, and the non-breaking space with it.
+    for code in (0x20, 0xA0):
+        name = cmap[code]
+        hmtx[name] = (hmtx[name][0] + WORD_GAP, hmtx[name][1])
+
     # Letters with a stroke, hook or horn (ł, đ, ą, ư ...): rebuild on the new letters.
-    left_alone = fix_stroke_letters(font, src, recipe)
+    left_alone =fix_stroke_letters(font, src, recipe)
     if left_alone:
         print(f"{weight}: stroke letters left as Roboto drew them:", " ".join(left_alone))
 
