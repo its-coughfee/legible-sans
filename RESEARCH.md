@@ -55,7 +55,7 @@ Thin letters are the obvious candidates. In most sans-serif fonts i and l are si
 **Korinth, Gerstenberger and Fiebach, 2020. "Wider Letter-Spacing Facilitates Word Processing but Impairs Reading Rates of Fast Readers." Frontiers in Psychology.** [Paper](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7090332/)
 
 - **What they found:** 24 students read text with normal or wider letter spacing while their eye movements were tracked. Wider spacing made single words quicker to process, but the eye stopped on more words, so overall reading was no faster and fast readers were slowed down.
-- **Why it matters here:** it is a reason not to space everything out as far as a monospaced font does. Legible Sans widens only the thin letters and leaves the others their natural widths.
+- **Why it matters here:** it shows that more room is not always better, and that a font like this one will not suit every reader. It is not the reason Legible Sans stops short of being monospaced. That choice is about looks: forcing every letter into one width cramps m and w and makes them look odd.
 - **A caution:** how sensitive each reader was to crowding did not explain the result, so crowding is not the whole story.
 
 ## A sweet spot that differs from reader to reader

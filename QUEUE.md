@@ -29,4 +29,3 @@ The goal for language support (decided 8 December 2026): cover as many languages
 - A stand-alone accent on a tall letter like b or k sits beside the tall stroke, not above it, because that is where Roboto puts its attachment point.
 - Pairs with punctuation and numbers haven't been measured for over-wide gaps the way the lowercase pairs were.
 - Every letter sits a little loose before j, because j's left gap is measured from its hook below the line, not from its stem. Reducing j's left gap in `SPACING` would fix all of them at once.
-- The saved git sign-in on this computer is the wrong account, so every push needs a one-off workaround.
