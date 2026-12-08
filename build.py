@@ -1238,6 +1238,31 @@ def add_extra_letters(font):
 
 # ------------------------------------------------------------------ building
 
+def remove_features(font, tags):
+    """Takes the named features out of the font's substitution table, and
+    renumbers what every script and language points at to match."""
+    if "GSUB" not in font:
+        return
+    table = font["GSUB"].table
+    records = table.FeatureList.FeatureRecord
+    new_index, kept = {}, []
+    for i, fr in enumerate(records):
+        if fr.FeatureTag not in tags:
+            new_index[i] = len(kept)
+            kept.append(fr)
+    table.FeatureList.FeatureRecord = kept
+    table.FeatureList.FeatureCount = len(kept)
+    for sr in table.ScriptList.ScriptRecord:
+        systems = [ls.LangSys for ls in sr.Script.LangSysRecord]
+        if sr.Script.DefaultLangSys:
+            systems.append(sr.Script.DefaultLangSys)
+        for ls in systems:
+            ls.FeatureIndex = [new_index[i] for i in ls.FeatureIndex if i in new_index]
+            ls.FeatureCount = len(ls.FeatureIndex)
+            if ls.ReqFeatureIndex != 0xFFFF:
+                ls.ReqFeatureIndex = new_index.get(ls.ReqFeatureIndex, 0xFFFF)
+
+
 def build(weight, recipe):
     """Builds one weight. `recipe` maps each letter to its source font (or None
     if reshaped); it is worked out from the drawing while building Medium."""
@@ -1354,6 +1379,11 @@ def build(weight, recipe):
             if fr.FeatureTag == "liga":
                 fr.Feature.LookupListIndex = []
                 fr.Feature.LookupCount = 0
+
+    # Roboto's small capitals are its own shapes, not the new ones, and they
+    # cover only some letters. Take the feature out, so an app that wants small
+    # capitals shrinks this font's capitals and doesn't show Roboto's.
+    remove_features(font, ("smcp", "c2sc"))
 
     # Regular and Bold are the two styles every app understands as one family;
     # any other weight is named as its own family with the real names alongside.
