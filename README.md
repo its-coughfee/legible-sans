@@ -26,6 +26,7 @@ Some typefaces ask you to guess. A capital letter, a lowercase letter and a nume
 - **i, j, l, t, r and f** are Roboto Mono shapes, most of them redrawn to be narrower. The capital "i" has serifs (bars across its top and bottom) and the lowercase "L" has a foot, so capital "i", lowercase "L" and the digit one all look different.
 - **The zero** is Roboto Mono's, with a stripe through it, so it can't be mistaken for a capital O. It keeps the width of Roboto's zero, so columns of numbers still line up.
 - **Accented letters** are built from the letters above, so they change with them.
+- **A few letters Roboto doesn't have** are put together from ones it does, so more languages can be written in full: Ԥ ԥ (Abkhazian), Ԯ ԯ (Khanty, Itelmen), Ԩ ԩ (Orok), Ԝ ԝ (Northern Yukaghir), ˮ (Enets) and the Vietnamese horn as a stand-alone accent.
 - **Everything else** (the other digits, punctuation, symbols) is unchanged Roboto.
 
 Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. Kerning (the nudge between particular pairs of letters) is Roboto's, retuned for a handful of pairs that follow r, t and f, and tightened where the foot of I, i or l would otherwise leave a wide gap before letters like t, f and v. The joined-up fi, ff and ffi shapes are switched off.

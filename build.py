@@ -855,6 +855,170 @@ def add_combining_marks(font, old, moves):
     return sorted(added)
 
 
+# ------------------------------------------------- letters Roboto doesn't have
+
+# Letters and marks that Roboto leaves out, each put together from shapes the
+# font already has. They are here so more languages can be written in full.
+#
+# A letter that is the same shape as another:  new letter: the one it copies.
+SAME_SHAPE = {
+    0x051C: "W", 0x051D: "w",  # Ԝ ԝ  Cyrillic We (Northern Yukaghir, Kurdish)
+    0x02EE: "”",          # ˮ    double apostrophe (Enets, Nenets)
+}
+# A letter with a square tail under its right-hand stem, like the one Roboto
+# puts on Ң and ң:  new letter: the plain letter it is built on.
+TAIL_LETTERS = {
+    0x0524: "П", 0x0525: "п",  # Ԥ ԥ  Pe with tail (Abkhazian)
+    0x052E: "Л", 0x052F: "л",  # Ԯ ԯ  El with tail (Khanty, Itelmen)
+}
+# A letter whose left-hand stem ends in a hook, made by moving the hook of
+# Roboto's Ӈ and ӈ from the right-hand stem to the left-hand one.
+LEFT_HOOK_LETTERS = {0x0528: "Ӈ", 0x0529: "ӈ"}  # Ԩ ԩ  En with left hook (Orok)
+HOOK_REACH = -30  # how far left of the letter's own space the hook tip may reach
+HORN = 0x031B     # the Vietnamese horn of ơ and ư, as a stand-alone accent
+
+
+def add_extra_letters(font):
+    """Adds the letters above. Run it last, so the letters they are built from
+    are already in their final shapes."""
+    glyf, hmtx, cmap = font["glyf"], font["hmtx"], font.getBestCmap()
+    gdef, gpos = font["GDEF"].table, font["GPOS"].table
+    order = font.getGlyphOrder()
+
+    def add(code, glyph, advance, kind=1):  # kind 1 = a letter, 3 = an accent
+        name = "uni%04X" % code
+        order.append(name)
+        font.setGlyphOrder(order)
+        glyf[name] = glyph
+        glyph.recalcBounds(glyf)
+        hmtx[name] = (round(advance), glyph.xMin)
+        for table in font["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[code] = name
+        gdef.GlyphClassDef.classDefs[name] = kind
+        return name
+
+    def parts_of(name):
+        """What a glyph is built from, as [(part, x, y)]: itself if it is a plain shape."""
+        g = glyf[name]
+        if g.isComposite():
+            return [(p.glyphName, p.x, p.y) for p in g.components]
+        return [(name, 0, 0)]
+
+    def joined(parts):
+        pen = TTGlyphPen(font.getGlyphSet())
+        for part, x, y in parts:
+            pen.addComponent(part, (1, 0, 0, 1, round(x), round(y)))
+        return pen.glyph()
+
+    def kern_like(new, like, as_first=True):
+        """Gives a new letter the same kerning as the letter it looks like."""
+        for fr in gpos.FeatureList.FeatureRecord:
+            if fr.FeatureTag != "kern":
+                continue
+            for index in fr.Feature.LookupListIndex:
+                for sub in gpos.LookupList.Lookup[index].SubTable:
+                    if getattr(sub, "Format", 0) != 2:
+                        continue
+                    if as_first and like in sub.Coverage.glyphs and new not in sub.Coverage.glyphs:
+                        sub.Coverage.glyphs.append(new)
+                        if like in sub.ClassDef1.classDefs:
+                            sub.ClassDef1.classDefs[new] = sub.ClassDef1.classDefs[like]
+                    if like in sub.ClassDef2.classDefs:
+                        sub.ClassDef2.classDefs[new] = sub.ClassDef2.classDefs[like]
+
+    for code, like in SAME_SHAPE.items():
+        if code in cmap:
+            continue
+        base = cmap[ord(like)]
+        name = add(code, joined(parts_of(base)), hmtx[base][0])
+        kern_like(name, base)
+
+    # The tail, measured on Roboto's own Ң and ң: how far in from the letter's
+    # right edge it starts, and how much wider it makes the letter.
+    for code, plain in TAIL_LETTERS.items():
+        if code in cmap:
+            continue
+        capital = plain.isupper()
+        model, model_plain = cmap[0x4A2 if capital else 0x4A3], cmap[ord("Н" if capital else "н")]
+        tail = glyf[model].components[-1]
+        inset = tail.x - glyf[model_plain].xMax
+        wider = hmtx[model][0] - hmtx[model_plain][0]
+        base = cmap[ord(plain)]
+        glyph = joined(parts_of(base) + [(tail.glyphName, glyf[base].xMax + inset, tail.y)])
+        name = add(code, glyph, hmtx[base][0] + wider)
+        kern_like(name, base, as_first=False)
+
+    for code, model in LEFT_HOOK_LETTERS.items():
+        if code in cmap:
+            continue
+        ring = contours_of(font, cmap[ord(model)])
+        if len(ring) != 1 or len(ring[0]) != 26:
+            raise SystemExit(f"Roboto's {model} isn't drawn the way add_extra_letters expects")
+        p = ring[0]
+        # 0-5 top of both stems and the bar, 6-21 the hook under the right stem,
+        # 22-23 underside of the bar, 24-25 foot of the left stem
+        move = p[23][0] - p[6][0]
+        hook = [[x + move, y, on] for x, y, on in p[6:22]]
+        hook[-1][0] = hook[-2][0] = p[25][0]  # the stem's left edge
+        shape = (p[0:6] + [(p[5][0], 0, True), (p[22][0], 0, True)] + p[22:24]
+                 + [tuple(h) for h in hook])
+        tip = min(x for x, _, _ in shape)
+        shift = max(0, HOOK_REACH - tip)
+        glyph = glyph_from_points([shape], shift)
+        add(code, glyph, hmtx[cmap[ord(model)]][0] + shift)
+
+    # The horn. Roboto draws ơ as an o with the horn laid over it, so the horn
+    # is whatever part of ơ isn't the o. Typed after any other letter it sits
+    # where it would on an o; on o, O, u and U apps are told exactly where.
+    if HORN not in cmap:
+        def horn_on(plain, horned):
+            """The horn in a horned letter, placed as if on the plain letter."""
+            base = contours_of(font, cmap[ord(plain)])
+            whole = contours_of(font, cmap[ord(horned)])
+            if len(whole) != len(base) + 1:
+                raise SystemExit("Couldn't find the horn in " + ascii(horned))
+
+            def area(c):
+                return ((max(x for x, _, _ in c) - min(x for x, _, _ in c))
+                        * (max(y for _, y, _ in c) - min(y for _, y, _ in c)))
+
+            horn = min(whole, key=area)  # the smallest part
+            kept = [c for c in whole if c is not horn]
+            off = min(x for c in kept for x, _, _ in c) - min(x for c in base for x, _, _ in c)
+            return [(x - off, y, on) for x, y, on in horn]
+
+        def corner(ring):  # the bottom left of the horn, where it meets the letter
+            return min(x for x, _, _ in ring), min(y for _, y, _ in ring)
+
+        on_o = horn_on("o", "ơ")
+        back = hmtx[cmap[ord("o")]][0]
+        horn = add(HORN, glyph_from_points([on_o], -back), 0, kind=3)
+        hx, hy = corner(on_o)
+
+        def anchor(x, y):
+            a = otTables.Anchor()
+            a.Format, a.XCoordinate, a.YCoordinate = 1, round(x), round(y)
+            return a
+
+        spots = {cmap[ord(plain)]: corner(horn_on(plain, horned))
+                 for plain, horned in (("o", "ơ"), ("O", "Ơ"), ("u", "ư"), ("U", "Ư"))}
+        for fr in gpos.FeatureList.FeatureRecord:
+            if fr.FeatureTag != "mark":
+                continue
+            sub = gpos.LookupList.Lookup[fr.Feature.LookupListIndex[-1]].SubTable[0]
+            record = otTables.MarkRecord()
+            record.Class = sub.ClassCount
+            record.MarkAnchor = anchor(hx - back, hy)
+            sub.MarkCoverage.glyphs.append(horn)
+            sub.MarkArray.MarkRecord.append(record)
+            sub.MarkArray.MarkCount = len(sub.MarkArray.MarkRecord)
+            for name, base_record in zip(sub.BaseCoverage.glyphs, sub.BaseArray.BaseRecord):
+                base_record.BaseAnchor.append(anchor(*spots[name]) if name in spots else None)
+            sub.ClassCount += 1
+            break
+
+
 # ------------------------------------------------------------------ building
 
 def build(weight, recipe):
@@ -949,6 +1113,9 @@ def build(weight, recipe):
 
     # Stand-alone accents, and where on each letter they attach.
     add_combining_marks(font, src.fonts["Roboto"], moves)
+
+    # Letters Roboto doesn't have, put together from the ones above.
+    add_extra_letters(font)
 
     # The original hinting no longer fits the new shapes, so remove it everywhere.
     for tag in ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX"):
