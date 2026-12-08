@@ -887,6 +887,9 @@ TAIL_LETTERS = {
 # Roboto's Ӈ and ӈ from the right-hand stem to the left-hand one.
 LEFT_HOOK_LETTERS = {0x0528: "Ӈ", 0x0529: "ӈ"}  # Ԩ ԩ  En with left hook (Orok)
 HOOK_REACH = -30  # how far left of the letter's own space the hook tip may reach
+# ὅ  Greek small omicron with a rough breathing and an acute. Roboto has the
+# capital, Ὅ, and no other Greek letter with a breathing, so this is its partner.
+ROUGH_ACUTE_O = {0x1F45: 0x1F4D}  # new small letter: the capital whose accents it takes
 HORN = 0x031B     # the Vietnamese horn of ơ and ư, as a stand-alone accent
 CAP = 1456        # the height of a capital letter
 
@@ -974,6 +977,19 @@ def add_extra_letters(font):
             continue
         base = cmap[ord(like)]
         name = add(code, joined(parts_of(base)), hmtx[base][0])
+        kern_like(name, base)
+
+    # ὅ: an ο with the pair of accents Roboto puts beside its Ὅ. On the small
+    # letter they go above it, centred, as high as the accent on ό.
+    for code, capital in ROUGH_ACUTE_O.items():
+        if code in cmap:
+            continue
+        base = cmap[ord("ο")]
+        accents = glyf[cmap[capital]].components[-1].glyphName
+        tonos = glyf[cmap[ord("ό")]].components[-1]
+        x = (glyf[base].xMin + glyf[base].xMax - glyf[accents].xMin - glyf[accents].xMax) / 2
+        y = glyf[tonos.glyphName].yMin + tonos.y - glyf[accents].yMin
+        name = add(code, joined(parts_of(base) + [(accents, x, y)]), hmtx[base][0])
         kern_like(name, base)
 
     # The tail, measured on Roboto's own Ң and ң: how far in from the letter's
