@@ -45,10 +45,35 @@ Stopping short of a fully monospaced font is a choice about looks, not research.
 - **i, j, l, t, r and f** are Roboto Mono shapes, most of them redrawn to be narrower. The capital "i" has serifs (bars across its top and bottom) and the lowercase "L" has a foot, so capital "i", lowercase "L" and the digit one all look different.
 - **The zero** is Roboto Mono's, with a stripe through it, so it can't be mistaken for a capital O. It keeps the width of Roboto's zero, so columns of numbers still line up.
 - **Accented letters** are built from the letters above, so they change with them.
-- **A few letters Roboto doesn't have** are put together from ones it does, so more languages can be written in full: Ԥ ԥ (Abkhazian), Ԯ ԯ (Khanty, Itelmen), Ԩ ԩ (Orok), Ԝ ԝ (Northern Yukaghir), ˮ (Enets), Ᲊ ᲊ (Khanty), the Church Slavic letters Ꙁ ꙁ, Ꙃ ꙃ, Ꙋ ꙋ, Ꙍ ꙍ and Ꙗ ꙗ, the Latin letters Ɔ ɔ (Akan, Ewe, Lingala, Bambara and other African languages), Ɨ ɨ, Ʒ ʒ (Skolt Sami) and the glottal stop Ɂ ɂ ʔ (several Canadian First Nations languages), and the Vietnamese horn as a stand-alone accent.
+- **A few letters Roboto doesn't have** are put together from ones it does, so more languages can be written in full. They are listed under [Rare letters](#rare-letters) below.
 - **Everything else** (the other digits, punctuation, symbols) is unchanged Roboto.
 
 Spacing follows the source fonts, loosened slightly throughout, with hand-set spacing for I, i, j, l, t, r and f. The gap between words is widened to match. Kerning (the nudge between particular pairs of letters) is Roboto's, retuned for a handful of pairs that follow r, t and f, and tightened where the foot of I, i or l would otherwise leave a wide gap before letters like t, f and v. The joined-up fi, ff and ffi shapes are switched off.
+
+## Rare letters
+
+Legible Sans has these letters, which Roboto doesn't. Few free fonts include them, so if you came here looking for a font that can show one of them, this one can. Each was put together from shapes already in the font. I don't read these languages, so [tell me](https://github.com/its-coughfee/legible-sans/issues) if one looks wrong.
+
+| Letter | Unicode name | Code | Used for |
+|---|---|---|---|
+| Ԥ ԥ | Cyrillic pe with descender | U+0524, U+0525 | Abkhazian |
+| Ԯ ԯ | Cyrillic el with descender | U+052E, U+052F | Khanty, Itelmen |
+| Ԩ ԩ | Cyrillic en with left hook | U+0528, U+0529 | Orok |
+| Ԝ ԝ | Cyrillic we | U+051C, U+051D | Northern Yukaghir |
+| Ᲊ ᲊ | Cyrillic tje | U+1C89, U+1C8A | Khanty |
+| ˮ | Modifier letter double apostrophe | U+02EE | Enets |
+| Ꙁ ꙁ | Cyrillic zemlya | U+A640, U+A641 | Church Slavic |
+| Ꙃ ꙃ | Cyrillic dzelo | U+A642, U+A643 | Church Slavic |
+| Ꙋ ꙋ | Cyrillic monograph uk | U+A64A, U+A64B | Church Slavic |
+| Ꙍ ꙍ | Cyrillic broad omega | U+A64C, U+A64D | Church Slavic |
+| Ꙗ ꙗ | Cyrillic iotified a | U+A656, U+A657 | Church Slavic |
+| Ɔ ɔ | Latin open o | U+0186, U+0254 | Akan, Ewe, Lingala, Bambara and other African languages |
+| Ɨ ɨ | Latin i with stroke | U+0197, U+0268 | |
+| Ʒ ʒ | Latin ezh | U+01B7, U+0292 | Skolt Sami |
+| Ɂ ɂ ʔ | Latin glottal stop | U+0241, U+0242, U+0294 | Several Canadian First Nations languages |
+| ὅ | Greek omicron with dasia and oxia | U+1F45 | Ancient Greek |
+
+The font also adds thirteen accents that can be typed on their own after a letter, including the Vietnamese horn (U+031B).
 
 ## Using it
 
