@@ -79,6 +79,17 @@ The font also adds thirteen accents that can be typed on their own after a lette
 
 Download and install [LegibleSans-Regular.ttf](LegibleSans-Regular.ttf), [LegibleSans-Medium.ttf](LegibleSans-Medium.ttf) and [LegibleSans-Bold.ttf](LegibleSans-Bold.ttf). Open [test.html](test.html) in a browser to try the font without installing it.
 
+On NixOS or Home Manager, add this repository as a flake input:
+
+```nix
+inputs.legible-sans = {
+  url = "github:its-coughfee/legible-sans";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+```
+
+Then add `legible-sans.packages.${pkgs.stdenv.hostPlatform.system}.default` to `fonts.packages` (NixOS) or `home.packages` (Home Manager). There is also an overlay, `legible-sans.overlays.default`, which adds `pkgs.legible-sans`.
+
 This is an early version. Accented letters (é, í, ñ, č and so on) follow the new shapes, with each accent moved to suit the letter under it. So do letters with a stroke through them (ł, ŧ, đ, ħ, ø), a hook under them (ą, ę, ų) or a horn (ơ, ư). Accents can also be typed on their own and will land on whichever letter comes before them. A few rarer letters, such as æ, œ, ß and þ, are still Roboto's original shapes.
 
 ## Requests
