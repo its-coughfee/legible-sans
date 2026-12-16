@@ -53,7 +53,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SVG = os.path.join(HERE, "Legible Sans.svg")
 FONTS = os.path.join(HERE, "sources")  # the Roboto fonts the shapes come from
 FAMILY = "Legible Sans"
-VERSION = "1.000"
+VERSION = "1.100"
 URL = "https://github.com/its-coughfee/legible-sans"
 COPYRIGHT = (
     "Copyright 2026 The Legible Sans Project Authors (" + URL + "). "
@@ -83,11 +83,11 @@ WORD_GAP = 120
 SPACING = {
     "I": (95, 95),
     "i": (85, 85),
-    "j": (40, 120),
+    "j": (-25, 120),
     "l": (85, 85),
     "t": (25, 70),
     "r": (120, 30),
-    "f": (50, 30),
+    "f": (50, -35),
 }
 
 # Kerning: the extra nudge between two particular letters when they sit side by
@@ -110,19 +110,19 @@ KERNING = {
     "rg": -35,   # -19
     "ro": -40,   # -26
     "rq": -35,   # -19
-    "fc": -125,  # -24
-    "fd": -125,  # -24
-    "fe": -125,  # -24
-    "fg": -125,  # -24
-    "fq": -125,  # -24
-    "fo": -100,  # 0, so "fo" stays a touch looser than "fe", as in Roboto
+    "fc": -60,   # -24
+    "fd": -60,   # -24
+    "fe": -60,   # -24
+    "fg": -60,   # -24
+    "fq": -60,   # -24
+    "fo": -35,   # 0, so "fo" stays a touch looser than "fe", as in Roboto
     "to": -45,   # -24
     # The bars of t and f face each other here, with the stems far apart behind
     # them, so the pair reads as a gap. Roboto has no nudge for these.
     "tt": -50,
-    "ff": -50,
+    "ff": 15,
     "tf": -50,
-    "ft": -25,
+    "ft": 40,
     # The foot of i and l sticks out to the right at the bottom, while the bar
     # of t and f, the top of j, and the arms of v, w and y stick out to the left
     # at the top. Spaced from those outermost points, the two letters pass each
@@ -151,6 +151,15 @@ KERNING = {
     "Iy": -90,
     "If": -80,
     "Iw": -50,
+    # f reaches right at the top and j reaches left at the bottom, so both
+    # come close to a bracket beside them. These hold the bracket off.
+    "f)": 85,
+    "f]": 83,
+    "f}": 84,
+    "fħ": 65,
+    "(j": 65,
+    "[j": 65,
+    "{j": 65,
 }
 
 # Where the baseline sits in the drawing for the letters that were reshaped by
