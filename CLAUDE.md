@@ -2,7 +2,12 @@
 
 A font in seven upright weights, Thin to Bold, built by `build.py` from the drawing `Legible Sans.svg` and the Roboto fonts in `sources/`. `README.md` explains the design.
 
-The queue (`QUEUE.md`) and spec (`SPEC.md`) are kept by the Lelebet plugin, which gives its rules at the start of each session.
+The queue (`QUEUE.md`), spec (`SPEC.md`) and map (`MAP.md`) are kept by the Lelebet plugin, which gives its rules at the start of each session.
+
+- `Lelebet: QUEUE.md is gitignored.`
+- `Lelebet: SPEC.md and MAP.md are not gitignored.`
+- `Lelebet: research/ is gitignored.`
+- `Lelebet: this project is public.`
 
 ## The Google Fonts checker
 
