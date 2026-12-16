@@ -1,17 +1,11 @@
 # Legible Sans
 
-A font in Regular, Medium and Bold, built by `build.py` from the drawing `Legible Sans.svg` and the Roboto fonts in `sources/`. `README.md` explains the design.
+A font in seven upright weights, Thin to Bold, built by `build.py` from the drawing `Legible Sans.svg` and the Roboto fonts in `sources/`. `README.md` explains the design.
 
-## Files to read when a session opens
+The queue (`QUEUE.md`) and spec (`SPEC.md`) are kept by the Lelebet plugin, which gives its rules at the start of each session.
 
-Read both of these at the start of every session, before answering the first message:
+## The Google Fonts checker
 
-- `CLAUDE.md` (this file): how to work in this project.
-- `QUEUE.md`: the list of upcoming work, top item next. It exists so the user never has to hold upcoming work in her head or record it herself before she can talk.
+The Google Fonts checker (Fontspector) fails nothing, as of the run on 17 December 2026 on all seven weights (checker version 1.9.3): the last failure went when the font's version number was raised to 1.000. The "languages that can't be fully written" check passes: the letters for it are built by `add_extra_letters` in `build.py`. The small-capitals check passes because the feature was removed: Roboto's small capitals were its own shapes, not the new ones.
 
-## The queue
-
-- Keep `QUEUE.md` up to date without being asked: add work that comes up in conversation and isn't being done right now, and remove an item once it is done and committed.
-- She talks to it in ordinary words ("queue that", "what's in the queue?"). There are no skills or steps to follow.
-- Feel free to recommend which item should come next and say why in a line, and to suggest new items when you notice something worth doing. Suggestions she hasn't agreed to go under "Ideas, not yet queued", not in the numbered list.
-- Reordering the numbered list is her call: recommend, then move things when she agrees.
+The checker lives outside the project at `C:\Users\Alex 2\tools\fontspector\fontspector-dev-x86_64-pc-windows-gnu\fontspector.exe`. To rerun it: `fontspector.exe -p googlefonts -l fail` followed by the seven `LegibleSans-*.ttf` files.

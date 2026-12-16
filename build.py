@@ -2,7 +2,7 @@
 
 Run with:  py build.py
 Needs:     py -m pip install fonttools
-Output:    LegibleSans-Regular.ttf, LegibleSans-Medium.ttf, LegibleSans-Bold.ttf,
+Output:    one font for each weight in WEIGHTS (LegibleSans-Regular.ttf and so on),
            test.html, and the sample image proof.png (drawn by Chrome or Edge;
            skipped with a warning if neither is installed)
 
@@ -62,7 +62,8 @@ COPYRIGHT = (
 )
 
 # The weights to build. Medium is the one drawn in the SVG; it must stay first.
-WEIGHTS = {"Medium": 500, "Regular": 400, "Bold": 700}
+WEIGHTS = {"Medium": 500, "Thin": 100, "ExtraLight": 200, "Light": 300,
+           "Regular": 400, "SemiBold": 600, "Bold": 700}
 
 # Hand-set spacing at Medium weight, in font units. For scale: a capital letter
 # is 1456 units tall, and the stem of a Medium lowercase l is about 240 thick.
@@ -412,7 +413,7 @@ def stem_at(glyph, height):
     for end in glyph.endPtsOfContours:
         ring = [coords[i] for i in range(start, end + 1)]
         for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
-            if (y1 - height) * (y2 - height) < 0:
+            if (y1 < height) != (y2 < height):
                 xs.append(x1 + (x2 - x1) * (height - y1) / (y2 - y1))
         start = end + 1
     return min(xs), max(xs)
@@ -440,13 +441,18 @@ def without_dot(glyph):
     return pen.glyph(), (min(dot_xs) + max(dot_xs)) / 2
 
 
-def fix_accents(font, old, moves=None):
+def fix_accents(font, old, medium, moves=None):
     """Roboto builds each accented letter as "the plain letter, plus an accent
     placed at a fixed spot", and gives it a fixed width. Those spots and widths
     were right for Roboto's letters. This moves every accent to follow the new
     letter and gives each accented letter the width of its new plain letter.
     The same goes for the Greek and Cyrillic letters Roboto builds from Latin
     ones. `old` is the untouched Roboto font, for comparison.
+
+    Whether an accent counts as above, below or beside its letter is read from
+    `medium`, the untouched Roboto Medium, so every weight treats it the same.
+    Read from a thin weight, the slanted accent of í misses the narrow stem and
+    looks as if it sits beside the letter.
 
     If `moves` is a dictionary it is filled in with how far an accent has to
     move on each changed letter: {glyph: (above sideways, above upwards,
@@ -495,6 +501,22 @@ def fix_accents(font, old, moves=None):
                                bottom_middle(now) - bottom_middle(was),
                                min(y for _, y in now) - min(y for _, y in was))
 
+    def side(name, n):
+        """Where part n of a glyph sits against the first part, in Medium."""
+        parts = medium["glyf"][name].components
+        base, own = outline_points(medium, parts[0].glyphName), outline_points(medium, parts[n].glyphName)
+        xs, ys = [x for x, _ in base], [y for _, y in base]
+        near = 0.12 * (max(ys) - min(ys))
+        middle = (min(x for x, _ in own) + max(x for x, _ in own)) / 2 + parts[n].x
+        # 30 units of slack: the double grave on i is 22 past the stem and still
+        # belongs above it; the caron of ť, 38 past, really is beside.
+        if min(xs) - 30 <= middle <= max(xs) + 30:
+            if min(y for _, y in own) + parts[n].y >= max(ys) - near:
+                return "above"
+            if max(y for _, y in own) + parts[n].y <= min(ys) + near:
+                return "below"
+        return "beside"
+
     skipped = []
     for name in font.getGlyphOrder():
         glyph = glyf[name]
@@ -514,7 +536,7 @@ def fix_accents(font, old, moves=None):
         height = was_y1 - was_y0
         end_was = parts[0].x + old_hmtx[base][0]  # where the next letter would start
         end_now = parts[0].x + hmtx[base][0]
-        for part in parts[1:]:
+        for n, part in enumerate(parts[1:], 1):
             own = outline_points(old, part.glyphName)
             if not own:
                 continue
@@ -528,11 +550,11 @@ def fix_accents(font, old, moves=None):
                 end_was += old_hmtx[part.glyphName][0]
                 end_now += hmtx[part.glyphName][0]
                 continue
-            over = was_x0 <= middle <= was_x1
-            if over and low >= was_y1 - 0.12 * height:  # an accent above
+            where = side(name, n)
+            if where == "above":
                 dx = top_middle(now, base, True) - top_middle(was)
                 dy = now_y1 - was_y1
-            elif over and high <= was_y0 + 0.12 * height:  # an accent below
+            elif where == "below":
                 dx = bottom_middle(now) - bottom_middle(was)
                 dy = now_y0 - was_y0
             else:  # a mark beside the letter: keep its distance from that edge
@@ -566,7 +588,7 @@ def edges_at(contours, height):
     xs = []
     for ring in contours:
         for (x1, y1, _), (x2, y2, _) in zip(ring, ring[1:] + ring[:1]):
-            if (y1 - height) * (y2 - height) < 0:
+            if (y1 < height) != (y2 < height):
                 xs.append(x1 + (x2 - x1) * (height - y1) / (y2 - y1))
     return sorted(xs)
 
@@ -932,6 +954,13 @@ IOTIFIED_GAP = 0.35        # capital: space from stem to А's foot, in stem widt
 IOTIFIED_SMALL_GAP = 0.8   # small: space from stem to а, as a share of ю's
 
 
+def thin_and_thick(font):
+    """Two Roboto weights to work a line thickness out from. Roboto's shapes
+    change evenly from Thin to Regular, and evenly again from Regular up."""
+    pair = ("Thin", "Regular") if font["OS/2"].usWeightClass < 400 else ("Regular", "Bold")
+    return [TTFont(os.path.join(FONTS, f"Roboto-{w}.ttf")) for w in pair]
+
+
 def add_extra_letters(font):
     """Adds the letters above. Run it last, so the letters they are built from
     are already in their final shapes."""
@@ -1084,13 +1113,13 @@ def add_extra_letters(font):
     # The glottal stop: the hook of the question mark, standing on a stem.
     # For the small one the hook is squashed to fit; squashing thins the
     # line across its top, so it starts from a hook drawn thicker, worked
-    # out from Roboto's Regular and Bold.
+    # out from a thinner and a thicker Roboto.
     for code, small in GLOTTAL_STOP.items():
         if code in cmap:
             continue
         base = cmap[ord("?")]
         own = max(contours_of(font, base), key=len)
-        thin, thick = (TTFont(os.path.join(FONTS, f"Roboto-{w}.ttf")) for w in ("Regular", "Bold"))
+        thin, thick = thin_and_thick(font)
         a, b = (max(contours_of(f, f.getBestCmap()[ord("?")]), key=len) for f in (thin, thick))
         # the hook's first two points are the two ends of its flat bottom
         if not (len(own) == len(a) == len(b) and own[0][1] == own[1][1]
@@ -1210,7 +1239,7 @@ def add_extra_letters(font):
 
     # Broad Omega. The small one is the Greek ω. The capital is ω enlarged to
     # capital height; enlarging thickens the line, so it starts from an ω
-    # drawn thinner, worked out from Roboto's Regular and Bold.
+    # drawn thinner, worked out from a thinner and a thicker Roboto.
     for code, model in BROAD_OMEGA.items():
         if code in cmap:
             continue
@@ -1219,7 +1248,7 @@ def add_extra_letters(font):
             name = add(code, joined(parts_of(base)), hmtx[base][0])
             kern_like(name, base)
             continue
-        thin, thick = (TTFont(os.path.join(FONTS, f"Roboto-{w}.ttf")) for w in ("Regular", "Bold"))
+        thin, thick = thin_and_thick(font)
         a, b = (contours_of(f, f.getBestCmap()[ord(model)]) for f in (thin, thick))
 
         def stem(rings):
@@ -1429,7 +1458,7 @@ def build(weight, recipe):
 
     # Accented letters: move each accent to suit the new letter underneath it.
     moves = {}
-    skipped = fix_accents(font, src.fonts["Roboto"], moves)
+    skipped = fix_accents(font, src.fonts["Roboto"], medium.fonts["Roboto"], moves)
     if skipped:
         print(f"{weight}: built on a changed letter but left alone:", " ".join(skipped))
 
@@ -1613,7 +1642,7 @@ BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
 ]
-PROOF_SIZE = (1000, 866)  # the page, in CSS pixels; the image is twice that
+PROOF_SIZE = (1000, 1274)  # the page, in CSS pixels; the image is twice that
 
 
 def write_proof(files):
@@ -1624,8 +1653,9 @@ def write_proof(files):
     if browser is None:
         print("WARNING: proof.png was NOT remade: neither Chrome nor Edge was found.")
         return
-    faces = []
+    faces, rows = [], []
     for weight in sorted(files, key=WEIGHTS.get):
+        rows.append(PROOF_ROW % (weight, WEIGHTS[weight]))
         b64 = base64.b64encode(open(files[weight], "rb").read()).decode()
         faces.append('@font-face { font-family: LS; font-weight: %d; '
                      "src: url(data:font/ttf;base64,%s); }" % (WEIGHTS[weight], b64))
@@ -1633,7 +1663,8 @@ def write_proof(files):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         page, shot = os.path.join(tmp, "proof.html"), os.path.join(tmp, "proof.png")
         with open(page, "w", encoding="utf-8") as fh:
-            fh.write(PROOF_PAGE.replace("@@FACES@@", "\n".join(faces)))
+            fh.write(PROOF_PAGE.replace("@@FACES@@", "\n".join(faces))
+                     .replace("@@ROWS@@", "".join(rows)))
         subprocess.run(
             [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
              "--force-device-scale-factor=2", "--window-size=%d,%d" % PROOF_SIZE,
@@ -1647,6 +1678,9 @@ def write_proof(files):
             dst.write(src.read())
     print("Saved", target)
 
+
+PROOF_ROW = """<div class="row"><span>%s</span><div style="font-weight:%d">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
+"""
 
 PROOF_PAGE = """<!doctype html>
 <meta charset="utf-8">
@@ -1669,10 +1703,7 @@ hr { border: 0; border-top: 1px solid #d8d8d8; margin: 30px 0 25.5px; }
 <p class="p1">Legible Sans evens out the widths of its letters. Thin letters like i, l and t take the wider shapes of a monospaced font, the widest letters are narrowed a little, and the rest keep their natural widths. Each letter gets room of its own, without the text turning stiff.</p>
 <p class="p2">Made for short text that has to be clear at a glance in a narrow space: task lists, labels, tickets and part numbers. A capital I, a small l and the digit 1 each get a shape of their own, and the zero has a stripe.</p>
 <hr style="margin-top:28px;margin-bottom:21.5px">
-<div class="row"><span>Regular</span><div style="font-weight:400">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
-<div class="row"><span>Medium</span><div style="font-weight:500">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
-<div class="row"><span>Bold</span><div style="font-weight:700">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div></div>
-"""
+@@ROWS@@"""
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Legible Sans
 
-A sans-serif in Regular, Medium and Bold, made by mixing three fonts from the Roboto family. Its letter widths are evened out, so it has some of the steady rhythm of a monospaced font without the stiffness.
+A sans-serif in seven weights from Thin to Bold, made by mixing three fonts from the Roboto family. Its letter widths are evened out, so it has some of the steady rhythm of a monospaced font without the stiffness.
 
 ![Sample of Legible Sans](proof.png)
 
@@ -77,7 +77,7 @@ The font also adds thirteen accents that can be typed on their own after a lette
 
 ## Using it
 
-Download and install [LegibleSans-Regular.ttf](LegibleSans-Regular.ttf), [LegibleSans-Medium.ttf](LegibleSans-Medium.ttf) and [LegibleSans-Bold.ttf](LegibleSans-Bold.ttf). Open [test.html](test.html) in a browser to try the font without installing it.
+Download and install the weights you want: [Thin](LegibleSans-Thin.ttf), [ExtraLight](LegibleSans-ExtraLight.ttf), [Light](LegibleSans-Light.ttf), [Regular](LegibleSans-Regular.ttf), [Medium](LegibleSans-Medium.ttf), [SemiBold](LegibleSans-SemiBold.ttf) and [Bold](LegibleSans-Bold.ttf). Open [test.html](test.html) in a browser to try the font without installing it.
 
 This is an early version. Accented letters (é, í, ñ, č and so on) follow the new shapes, with each accent moved to suit the letter under it. So do letters with a stroke through them (ł, ŧ, đ, ħ, ø), a hook under them (ą, ę, ų) or a horn (ơ, ư). Accents can also be typed on their own and will land on whichever letter comes before them. A few rarer letters, such as æ, œ, ß and þ, are still Roboto's original shapes.
 
@@ -89,7 +89,7 @@ Requests are welcome: a letter that reads badly, a pair of letters spaced too ti
 
 The letter shapes live in `Legible Sans.svg`, drawn in Inkscape. `build.py` reads that drawing and the Roboto fonts in `sources/`, then writes the fonts, the test page and the sample image above. The image is drawn by Chrome or Edge, and is skipped with a warning if neither is installed.
 
-The drawing is Medium weight. For Regular and Bold, untouched letters are taken from the source fonts at that weight, and the reshaped letters are rebuilt by repeating the drawing's edits by script.
+The drawing is Medium weight. For the other weights, untouched letters are taken from the source fonts at that weight, and the reshaped letters are rebuilt by repeating the drawing's edits by script.
 
 ```
 py -m pip install fonttools
